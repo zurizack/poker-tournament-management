@@ -52,6 +52,7 @@ export function PlayerView() {
             allowAddOn={state.allowAddOn}
             allowRebuys={state.allowRebuys}
             rebuyCutoffLevel={state.rebuyCutoffLevel}
+            clockDisplaySettings={state.clockDisplaySettings}
           />
         )
       ) : (

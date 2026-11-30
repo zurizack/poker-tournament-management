@@ -65,19 +65,46 @@ function NextLevelPreview({ nextLevel }) {
   );
 }
 
+// Mirrors backend's DEFAULT_CLOCK_DISPLAY_SETTINGS (tournament.js) — a
+// fallback for the brief window before the first socket state arrives, or
+// for any caller that doesn't pass clockDisplaySettings at all.
+const DEFAULT_CLOCK_DISPLAY_SETTINGS = {
+  showPlayerCount: true,
+  showEntriesCount: true,
+  showRebuysCount: true,
+  showAddOnsCount: true,
+  showAvgStack: true,
+  showFirstPlacePrize: true,
+  showNextLevel: true,
+  showPrizesButton: true,
+  showLevelsButton: true,
+};
+
 // `clockState` is the clock sub-object from a tournament snapshot
 // ({ status, currentLevel, nextLevel, remainingMs, totalLevels }).
 // `totals` (playerCount, totalRebuys, totalAddOns, averageStack, ...) is
 // optional — pass it on the player view; omit it for a compact manager-side
 // preview. Font sizes use clamp() so the display scales smoothly between a
 // phone held at arm's length and a desktop monitor, rather than jumping at
-// fixed breakpoints.
-export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, allowRebuys, rebuyCutoffLevel, compact = false }) {
+// fixed breakpoints. `clockDisplaySettings` toggles are applied identically
+// regardless of `compact`, since the manager's embedded preview is meant to
+// be a live WYSIWYG of what players see.
+export function ClockDisplay({
+  clockState,
+  totals,
+  prize,
+  allowAddOn = true,
+  allowRebuys,
+  rebuyCutoffLevel,
+  clockDisplaySettings,
+  compact = false,
+}) {
   const { t, locale } = useLanguage();
   const { status, currentLevel, nextLevel, remainingMs, totalLevels } = clockState;
   const isPaused = status === "paused";
   const [showPrizes, setShowPrizes] = useState(false);
   const [showLevels, setShowLevels] = useState(false);
+  const settings = { ...DEFAULT_CLOCK_DISPLAY_SETTINGS, ...clockDisplaySettings };
   // Safe fallback: hide anything prize-related (the stats-bar tile, the
   // toggle button) rather than show a broken "$NaN" or an empty modal,
   // until the server has actually computed at least one paid place.
@@ -128,31 +155,45 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </div>
       )}
 
-      <div className="text-base text-slate-400 sm:text-xl">
-        {t("clock.next")} <NextLevelPreview nextLevel={nextLevel} />
-      </div>
+      {settings.showNextLevel && (
+        <div className="text-base text-slate-400 sm:text-xl">
+          {t("clock.next")} <NextLevelPreview nextLevel={nextLevel} />
+        </div>
+      )}
 
       {totals && (
         <div className="grid w-full max-w-md grid-cols-2 gap-3 text-sm text-slate-400 sm:flex sm:max-w-none sm:flex-wrap sm:justify-center sm:gap-8 sm:text-lg">
-          <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
-            {t("clock.players")}{" "}
-            <span className="font-semibold text-slate-100">
-              {totals.activePlayerCount}/{totals.playerCount}
-            </span>
-          </div>
-          <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
-            {t("clock.avgStack")}{" "}
-            <span className="font-semibold text-slate-100">{formatChips(totals.averageStack, locale)}</span>
-          </div>
-          <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
-            {t("clock.rebuys")} <span className="font-semibold text-slate-100">{totals.totalRebuys}</span>
-          </div>
-          {allowAddOn && (
+          {settings.showPlayerCount && (
+            <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
+              {t("clock.players")}{" "}
+              <span className="font-semibold text-slate-100">
+                {totals.activePlayerCount}/{totals.playerCount}
+              </span>
+            </div>
+          )}
+          {settings.showEntriesCount && (
+            <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
+              {t("clock.entries")}{" "}
+              <span className="font-semibold text-slate-100">{totals.totalBuyIns}</span>
+            </div>
+          )}
+          {settings.showAvgStack && (
+            <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
+              {t("clock.avgStack")}{" "}
+              <span className="font-semibold text-slate-100">{formatChips(totals.averageStack, locale)}</span>
+            </div>
+          )}
+          {settings.showRebuysCount && (
+            <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
+              {t("clock.rebuys")} <span className="font-semibold text-slate-100">{totals.totalRebuys}</span>
+            </div>
+          )}
+          {allowAddOn && settings.showAddOnsCount && (
             <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
               {t("clock.addOns")} <span className="font-semibold text-slate-100">{totals.totalAddOns}</span>
             </div>
           )}
-          {hasPrizes && (
+          {hasPrizes && settings.showFirstPlacePrize && (
             <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
               {t("clock.firstPlacePrize")}{" "}
               <span className="font-semibold text-amber-400">{formatChips(firstPlace.amount, locale)}</span>
@@ -177,25 +218,29 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => setShowLevels(true)}
-          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-sky-400 hover:bg-slate-800 sm:text-base"
-        >
-          {t("clock.levelsButton")}
-        </button>
+      {(settings.showLevelsButton || (hasPrizes && settings.showPrizesButton)) && (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {settings.showLevelsButton && (
+            <button
+              type="button"
+              onClick={() => setShowLevels(true)}
+              className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-sky-400 hover:bg-slate-800 sm:text-base"
+            >
+              {t("clock.levelsButton")}
+            </button>
+          )}
 
-        {hasPrizes && (
-          <button
-            type="button"
-            onClick={() => setShowPrizes(true)}
-            className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
-          >
-            {t("clock.prizesButton")}
-          </button>
-        )}
-      </div>
+          {hasPrizes && settings.showPrizesButton && (
+            <button
+              type="button"
+              onClick={() => setShowPrizes(true)}
+              className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
+            >
+              {t("clock.prizesButton")}
+            </button>
+          )}
+        </div>
+      )}
 
       {showPrizes && (
         <div

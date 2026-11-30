@@ -107,6 +107,106 @@ function QuickBreakWidget({ state, sendManagerAction }) {
   );
 }
 
+// Every element a manager can hide from the player clock screen — same
+// list and order as DEFAULT_CLOCK_DISPLAY_SETTINGS on the backend
+// (tournament.js). Each toggle sends only its own key, so a flip never
+// clobbers a concurrent change from another manager tab.
+const CLOCK_DISPLAY_TOGGLES = [
+  { key: "showPlayerCount", labelKey: "clockSettings.playerCount" },
+  { key: "showEntriesCount", labelKey: "clockSettings.entriesCount" },
+  { key: "showRebuysCount", labelKey: "clockSettings.rebuysCount" },
+  { key: "showAddOnsCount", labelKey: "clockSettings.addOnsCount" },
+  { key: "showAvgStack", labelKey: "clockSettings.avgStack" },
+  { key: "showFirstPlacePrize", labelKey: "clockSettings.firstPlacePrize" },
+  { key: "showNextLevel", labelKey: "clockSettings.nextLevel" },
+  { key: "showPrizesButton", labelKey: "clockSettings.prizesButton" },
+  { key: "showLevelsButton", labelKey: "clockSettings.levelsButton" },
+];
+
+function ClockDisplaySettingsPanel({ settings, sendManagerAction }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [savingKey, setSavingKey] = useState(null);
+  const [error, setError] = useState(null);
+
+  async function handleToggle(key, value) {
+    setSavingKey(key);
+    setError(null);
+    try {
+      await sendManagerAction("manager:updateClockDisplaySettings", {
+        clockDisplaySettings: { [key]: value },
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingKey(null);
+    }
+  }
+
+  async function handleShowAll() {
+    setSavingKey("all");
+    setError(null);
+    try {
+      await sendManagerAction("manager:updateClockDisplaySettings", {
+        clockDisplaySettings: Object.fromEntries(CLOCK_DISPLAY_TOGGLES.map(({ key }) => [key, true])),
+      });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingKey(null);
+    }
+  }
+
+  return (
+    <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-slate-200 sm:px-5"
+      >
+        <span>{t("clockSettings.heading")}</span>
+        <span className="text-slate-500">{open ? "▲" : "▼"}</span>
+      </button>
+
+      {open && (
+        <div className="border-t border-slate-800 px-4 py-4 sm:px-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">{t("clockSettings.note")}</p>
+            <button
+              type="button"
+              onClick={handleShowAll}
+              disabled={savingKey !== null}
+              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 disabled:opacity-50"
+            >
+              {t("clockSettings.showAll")}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {CLOCK_DISPLAY_TOGGLES.map(({ key, labelKey }) => (
+              <label
+                key={key}
+                className="flex items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-sm text-slate-300"
+              >
+                {t(labelKey)}
+                <input
+                  type="checkbox"
+                  checked={settings[key] !== false}
+                  disabled={savingKey !== null}
+                  onChange={(e) => handleToggle(key, e.target.checked)}
+                  className="h-5 w-5"
+                />
+              </label>
+            ))}
+          </div>
+
+          {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BlindStructureTab({ state, sendManagerAction }) {
   const { t } = useLanguage();
   const [levels, setLevels] = useState(state.clock.levels);
@@ -614,6 +714,7 @@ export function TournamentManagerPage() {
                 allowAddOn={state.allowAddOn}
                 allowRebuys={state.allowRebuys}
                 rebuyCutoffLevel={state.rebuyCutoffLevel}
+                clockDisplaySettings={state.clockDisplaySettings}
                 compact
               />
               <ControlPanel
@@ -627,6 +728,11 @@ export function TournamentManagerPage() {
             </div>
 
             <QuickBreakWidget state={state} sendManagerAction={sendManagerAction} />
+
+            <ClockDisplaySettingsPanel
+              settings={state.clockDisplaySettings || {}}
+              sendManagerAction={sendManagerAction}
+            />
           </>
         )}
 

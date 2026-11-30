@@ -45,6 +45,24 @@ const eventSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Every field defaults to true, matching Tournament's DEFAULT_CLOCK_DISPLAY_SETTINGS
+// — a tournament persisted before this feature existed rehydrates with every
+// toggle on, looking exactly like it always has.
+const clockDisplaySettingsSchema = new mongoose.Schema(
+  {
+    showPlayerCount: { type: Boolean, default: true },
+    showEntriesCount: { type: Boolean, default: true },
+    showRebuysCount: { type: Boolean, default: true },
+    showAddOnsCount: { type: Boolean, default: true },
+    showAvgStack: { type: Boolean, default: true },
+    showFirstPlacePrize: { type: Boolean, default: true },
+    showNextLevel: { type: Boolean, default: true },
+    showPrizesButton: { type: Boolean, default: true },
+    showLevelsButton: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
 // _id is the 6-digit PIN itself (not an ObjectId) — it's already the public
 // identifier used in socket room names and frontend routes, so this avoids a
 // separate PIN<->ObjectId mapping.
@@ -75,6 +93,7 @@ const activeTournamentSchema = new mongoose.Schema(
     customRebuyPricesEnabled: { type: Boolean, default: false },
     rebuyPricesByIndex: { type: [Number], default: [] },
     prizeConfig: { type: prizeConfigSchema, default: () => ({}) },
+    clockDisplaySettings: { type: clockDisplaySettingsSchema, default: () => ({}) },
     quickPlayerCounter: { type: Number, default: 0 },
     clock: { type: clockSchema, required: true },
     players: { type: [playerSchema], default: [] },

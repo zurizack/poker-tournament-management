@@ -3,6 +3,22 @@ import { TournamentClock } from "./tournamentClock.js";
 import { cloneLevels, defaultLevels } from "./levels.js";
 import { DEFAULT_PRIZE_CONFIG, DEFAULT_ENTRY_FEES, computePrizePool, assertValidPrizeConfig } from "./prizePool.js";
 
+// Every toggle a manager can flip to hide/show an element on the player
+// clock screen — all on by default so a tournament created before this
+// feature existed (or one with no explicit preference yet) looks exactly
+// like it always has.
+export const DEFAULT_CLOCK_DISPLAY_SETTINGS = {
+  showPlayerCount: true,
+  showEntriesCount: true,
+  showRebuysCount: true,
+  showAddOnsCount: true,
+  showAvgStack: true,
+  showFirstPlacePrize: true,
+  showNextLevel: true,
+  showPrizesButton: true,
+  showLevelsButton: true,
+};
+
 export class Tournament {
   constructor(id, ownerUsername) {
     this.id = id;
@@ -28,6 +44,7 @@ export class Tournament {
     this.rebuyPricesByIndex = [...DEFAULT_ENTRY_FEES.rebuyPricesByIndex];
     this.rebuyCutoffLevel = DEFAULT_ENTRY_FEES.rebuyCutoffLevel;
     this.prizeConfig = { ...DEFAULT_PRIZE_CONFIG };
+    this.clockDisplaySettings = { ...DEFAULT_CLOCK_DISPLAY_SETTINGS };
     // Runtime audit trail — clock/admin interventions only (buy-ins/rebuys
     // are already captured in each player's totals, so logging them here
     // too would just duplicate that data as timeline noise). Archived
@@ -279,6 +296,21 @@ export class Tournament {
     if (changed) this._logEvent("prize_config_updated");
   }
 
+  // Whitelists boolean toggles only — any unknown key or non-boolean value
+  // in `updates` is silently ignored rather than erroring, so a stray/extra
+  // field from an older client can never break a live broadcast. Purely a
+  // display preference (what the player clock screen shows), so unlike
+  // updatePrizeConfig/updateStructure this doesn't log an audit event.
+  updateClockDisplaySettings(updates) {
+    const next = { ...this.clockDisplaySettings };
+    for (const key of Object.keys(DEFAULT_CLOCK_DISPLAY_SETTINGS)) {
+      if (typeof updates?.[key] === "boolean") {
+        next[key] = updates[key];
+      }
+    }
+    this.clockDisplaySettings = next;
+  }
+
   // Live-editable (unlike allowRebuys/rebuyLimitType, which are setup-only) —
   // a manager can set or correct the buy-in/re-buy/add-on dollar amounts at
   // any point during a running tournament, same as setStartingStack. This is
@@ -332,6 +364,7 @@ export class Tournament {
       rebuyPricesByIndex: [...this.rebuyPricesByIndex],
       rebuyCutoffLevel: this.rebuyCutoffLevel,
       prizeConfig: { ...this.prizeConfig },
+      clockDisplaySettings: { ...this.clockDisplaySettings },
       clock: this.clock.getState(),
       players: this.players,
       totals,
@@ -372,6 +405,7 @@ export class Tournament {
       rebuyPricesByIndex: [...this.rebuyPricesByIndex],
       rebuyCutoffLevel: this.rebuyCutoffLevel,
       prizeConfig: { ...this.prizeConfig },
+      clockDisplaySettings: { ...this.clockDisplaySettings },
       quickPlayerCounter: this._quickPlayerCounter,
       clock: this.clock.toPersistableState(),
       players: this.players.map((player) => ({ ...player })),
@@ -400,6 +434,7 @@ export class Tournament {
     tournament.rebuyPricesByIndex = doc.rebuyPricesByIndex ?? [...DEFAULT_ENTRY_FEES.rebuyPricesByIndex];
     tournament.rebuyCutoffLevel = doc.rebuyCutoffLevel ?? DEFAULT_ENTRY_FEES.rebuyCutoffLevel;
     tournament.prizeConfig = { ...DEFAULT_PRIZE_CONFIG, ...(doc.prizeConfig ?? {}) };
+    tournament.clockDisplaySettings = { ...DEFAULT_CLOCK_DISPLAY_SETTINGS, ...(doc.clockDisplaySettings ?? {}) };
     tournament._quickPlayerCounter = doc.quickPlayerCounter ?? 0;
     tournament.players = doc.players.map((player) => ({ ...player }));
     tournament.clock = TournamentClock.fromPersistedState(doc.clock);

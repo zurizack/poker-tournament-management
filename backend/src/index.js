@@ -708,6 +708,9 @@ io.on("connection", (socket) => {
     t.updatePrizeConfig(parsePrizeConfigFields(prizeConfig)),
   );
   onManagerAction("manager:updateEntryFees", (t, payload) => t.updateEntryFees(parseEntryFeeFields(payload)));
+  onManagerAction("manager:updateClockDisplaySettings", (t, { clockDisplaySettings }) =>
+    t.updateClockDisplaySettings(clockDisplaySettings || {}),
+  );
   onManagerAction(
     "manager:addPlayer",
     (t, { name }) => t.addPlayer(name),
