@@ -119,9 +119,49 @@ export function PlayerManager({
   const [namedMode, setNamedMode] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
+  // Per-player transient toast ({ [playerId]: { type, text } }) so a manager
+  // searching for one specific player during a live game gets instant
+  // confirmation a re-buy landed, without hunting for a global message.
+  const [rebuyFeedback, setRebuyFeedback] = useState({});
   // rebuyCutoffLevel is 1-indexed ("allowed through level X"); currentLevelIndex
   // is 0-indexed — mirrors Tournament.recordRebuy's own check on the backend.
   const rebuyCutoffReached = rebuyCutoffLevel != null && currentLevelIndex >= rebuyCutoffLevel;
+
+  const trimmedSearch = search.trim();
+  const filteredPlayers = trimmedSearch
+    ? players.filter((player) => player.name.toLowerCase().includes(trimmedSearch.toLowerCase()))
+    : players;
+
+  function showRebuyFeedback(playerId, type, text) {
+    setRebuyFeedback((prev) => ({ ...prev, [playerId]: { type, text } }));
+    setTimeout(() => {
+      setRebuyFeedback((prev) => {
+        if (prev[playerId]?.text !== text) return prev;
+        const next = { ...prev };
+        delete next[playerId];
+        return next;
+      });
+    }, 2000);
+  }
+
+  async function handleRebuy(player) {
+    try {
+      await onRecordRebuy(player.id);
+      showRebuyFeedback(player.id, "success", t("player.rebuyAdded"));
+    } catch (err) {
+      showRebuyFeedback(player.id, "error", err.message);
+    }
+  }
+
+  async function handleUndoRebuy(player) {
+    try {
+      await onUndoRebuy(player.id);
+      showRebuyFeedback(player.id, "success", t("player.rebuyUndone"));
+    } catch (err) {
+      showRebuyFeedback(player.id, "error", err.message);
+    }
+  }
 
   async function handleAddNamed(event) {
     event.preventDefault();
@@ -215,11 +255,42 @@ export function PlayerManager({
 
       {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
 
+      {players.length > 0 && (
+        <div className="relative mb-4">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && search) {
+                e.stopPropagation();
+                setSearch("");
+              }
+            }}
+            placeholder={t("player.searchPlaceholder")}
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 pe-10 text-slate-100 outline-none focus:border-emerald-500 sm:py-2"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              title={t("player.clearSearch")}
+              aria-label={t("player.clearSearch")}
+              className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-500 hover:text-slate-200"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+      )}
+
       {players.length === 0 ? (
         <p className="text-sm text-slate-500">{t("player.noneYet")}</p>
+      ) : filteredPlayers.length === 0 ? (
+        <p className="text-sm text-slate-500">{t("player.noMatches", { query: trimmedSearch })}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {players.map((player) => {
+          {filteredPlayers.map((player) => {
             const isOut = player.status === "eliminated";
             return (
               <li
@@ -257,8 +328,8 @@ export function PlayerManager({
                         (rebuyLimitType === "limited" && player.rebuys >= maxRebuysPerPlayer) || rebuyCutoffReached
                       }
                       decrementDisabled={rebuyCutoffReached}
-                      onIncrement={() => onRecordRebuy(player.id)}
-                      onDecrement={() => onUndoRebuy(player.id)}
+                      onIncrement={() => handleRebuy(player)}
+                      onDecrement={() => handleUndoRebuy(player)}
                     />
                   )}
                   {allowAddOn && (
@@ -270,6 +341,16 @@ export function PlayerManager({
                     />
                   )}
                 </div>
+
+                {rebuyFeedback[player.id] && (
+                  <p
+                    className={`text-xs font-semibold ${
+                      rebuyFeedback[player.id].type === "error" ? "text-red-400" : "text-emerald-400"
+                    }`}
+                  >
+                    {rebuyFeedback[player.id].text}
+                  </p>
+                )}
 
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:w-auto">
                   {isOut ? (
