@@ -195,6 +195,7 @@ export const en = {
   },
   live: {
     tabClock: "Live Clock",
+    tabPlayers: "Players",
     tabPrize: "Prize Pool",
     tabSettings: "Settings",
     structureNote: "Currently on level {current} of {total}. Edits save live — no need to pause.",

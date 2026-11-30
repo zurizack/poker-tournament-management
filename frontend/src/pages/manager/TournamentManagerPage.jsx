@@ -20,6 +20,7 @@ function TabBar({ activeTab, onChange }) {
   const { t } = useLanguage();
   const tabs = [
     { id: "clock", label: t("live.tabClock") },
+    { id: "players", label: t("live.tabPlayers") },
     { id: "structure", label: t("setup.blindStructure") },
     { id: "prize", label: t("live.tabPrize") },
     { id: "settings", label: t("live.tabSettings") },
@@ -626,28 +627,30 @@ export function TournamentManagerPage() {
             </div>
 
             <QuickBreakWidget state={state} sendManagerAction={sendManagerAction} />
-
-            <PlayerManager
-              players={state.players}
-              playerDirectory={playerDirectory}
-              startingStack={state.totals.startingStack}
-              allowRebuys={state.allowRebuys}
-              rebuyLimitType={state.rebuyLimitType}
-              maxRebuysPerPlayer={state.maxRebuysPerPlayer}
-              rebuyCutoffLevel={state.rebuyCutoffLevel}
-              currentLevelIndex={state.clock.currentLevelIndex}
-              allowAddOn={state.allowAddOn}
-              onSetStartingStack={(amount) => sendManagerAction("manager:setStartingStack", { amount })}
-              onAddPlayer={(name) => sendManagerAction("manager:addPlayer", { name })}
-              onRemovePlayer={(playerId) => sendManagerAction("manager:removePlayer", { playerId })}
-              onEliminatePlayer={(playerId) => sendManagerAction("manager:eliminatePlayer", { playerId })}
-              onReinstatePlayer={(playerId) => sendManagerAction("manager:reinstatePlayer", { playerId })}
-              onRecordRebuy={(playerId) => sendManagerAction("manager:recordRebuy", { playerId })}
-              onUndoRebuy={(playerId) => sendManagerAction("manager:undoRebuy", { playerId })}
-              onRecordAddOn={(playerId) => sendManagerAction("manager:recordAddOn", { playerId })}
-              onUndoAddOn={(playerId) => sendManagerAction("manager:undoAddOn", { playerId })}
-            />
           </>
+        )}
+
+        {activeTab === "players" && (
+          <PlayerManager
+            players={state.players}
+            playerDirectory={playerDirectory}
+            startingStack={state.totals.startingStack}
+            allowRebuys={state.allowRebuys}
+            rebuyLimitType={state.rebuyLimitType}
+            maxRebuysPerPlayer={state.maxRebuysPerPlayer}
+            rebuyCutoffLevel={state.rebuyCutoffLevel}
+            currentLevelIndex={state.clock.currentLevelIndex}
+            allowAddOn={state.allowAddOn}
+            onSetStartingStack={(amount) => sendManagerAction("manager:setStartingStack", { amount })}
+            onAddPlayer={(name) => sendManagerAction("manager:addPlayer", { name })}
+            onRemovePlayer={(playerId) => sendManagerAction("manager:removePlayer", { playerId })}
+            onEliminatePlayer={(playerId) => sendManagerAction("manager:eliminatePlayer", { playerId })}
+            onReinstatePlayer={(playerId) => sendManagerAction("manager:reinstatePlayer", { playerId })}
+            onRecordRebuy={(playerId) => sendManagerAction("manager:recordRebuy", { playerId })}
+            onUndoRebuy={(playerId) => sendManagerAction("manager:undoRebuy", { playerId })}
+            onRecordAddOn={(playerId) => sendManagerAction("manager:recordAddOn", { playerId })}
+            onUndoAddOn={(playerId) => sendManagerAction("manager:undoAddOn", { playerId })}
+          />
         )}
 
         {activeTab === "structure" && (

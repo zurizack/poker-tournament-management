@@ -194,6 +194,7 @@ export const he = {
   },
   live: {
     tabClock: "שעון חי",
+    tabPlayers: "שחקנים",
     tabPrize: "קופת פרסים",
     tabSettings: "הגדרות",
     structureNote: "כרגע ברמה {current} מתוך {total}. שינויים נשמרים מיידית — אין צורך להשהות.",
