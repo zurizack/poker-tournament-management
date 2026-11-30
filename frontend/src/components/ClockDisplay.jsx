@@ -138,7 +138,7 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
               {t("clock.addOns")} <span className="font-semibold text-slate-100">{totals.totalAddOns}</span>
             </div>
           )}
-          {!compact && hasPrizes && (
+          {hasPrizes && (
             <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
               {t("clock.firstPlacePrize")}{" "}
               <span className="font-semibold text-amber-400">{formatChips(firstPlace.amount, locale)}</span>
@@ -163,18 +163,7 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </div>
       )}
 
-      {/* Manager's embedded compact preview keeps the full table always
-          visible (it's one tab among several, already low-clutter); the
-          public player screen — the one players actually stare at between
-          hands — gets a single-line toggle instead, per the "less cluttered,
-          mobile-friendly" ask. */}
-      {compact && prize && prize.paidPlaces > 0 && (
-        <div className="w-full max-w-md rounded-lg bg-slate-900/60 p-3">
-          <PrizePayoutTable prize={prize} compact />
-        </div>
-      )}
-
-      {!compact && hasPrizes && (
+      {hasPrizes && (
         <button
           type="button"
           onClick={() => setShowPrizes(true)}
@@ -184,7 +173,7 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </button>
       )}
 
-      {!compact && showPrizes && (
+      {showPrizes && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-5 text-start">
             <div className="mb-4 flex items-center justify-between">
