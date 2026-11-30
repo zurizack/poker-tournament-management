@@ -260,14 +260,11 @@ server:
 
 ## Screenshots
 
-Real captures live under [`docs/screenshots/`](docs/screenshots) — see that
-folder's own README for the exact file names and what each should show, add
-them there, and the embeds below will resolve.
+Real captures from a local run, under [`docs/screenshots/`](docs/screenshots).
 
-<!-- Replace with real captures — see docs/screenshots/README.md -->
-![Join screen and manager login](docs/screenshots/join-and-manager-login.png)
-![Tournament setup](docs/screenshots/tournament-setup.png)
-![Manager Live Clock tab](docs/screenshots/live-clock-manager.png)
-![Searching the Players tab and recording a re-buy](docs/screenshots/players-search-rebuy.gif)
-![Public player clock view](docs/screenshots/player-clock-view.png)
-![Hebrew RTL layout](docs/screenshots/rtl-hebrew-view.png)
+| | |
+| --- | --- |
+| ![Join screen](docs/screenshots/join-screen.jpg) Join a tournament with a 6-digit PIN | ![Manager login](docs/screenshots/manager-login.jpg) Manager sign-in / sign-up |
+| ![Tournament setup](docs/screenshots/tournament-setup.jpg) Setting up blinds, buy-in, and starting stack | ![Manager Live Clock tab](docs/screenshots/live-clock-manager.jpg) Running the clock, with live player/entry/prize stats |
+| ![Clock Display Settings panel](docs/screenshots/clock-display-settings.jpg) Toggling what the player clock screen shows | ![Public player clock view](docs/screenshots/player-clock-view.jpg) The public player-facing clock |
+| ![Hebrew RTL layout](docs/screenshots/rtl-hebrew-view.jpg) The same clock view in Hebrew (RTL) | ![Searching the Players tab and recording a re-buy](docs/screenshots/players-search-rebuy.gif) Finding a player and recording a re-buy |

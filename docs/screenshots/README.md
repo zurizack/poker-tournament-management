@@ -1,19 +1,19 @@
 # Screenshots & GIFs
 
-This folder holds the real captures referenced from the project's root
-[`README.md`](../../README.md). It's currently empty — add captures here and
-the links in the root README will resolve.
+Real captures referenced from the project's root [`README.md`](../../README.md),
+taken from a local run of the app (test data, not a real tournament).
 
-Suggested captures (file names used by the root README):
-
-| File | What to capture |
+| File | What it shows |
 | --- | --- |
-| `join-and-manager-login.png` | The player join screen (6-digit PIN) and the manager login screen |
-| `tournament-setup.png` | The tournament setup form (blind structure, re-buy/add-on rules, prize pool) |
-| `live-clock-manager.png` | The manager's "Live Clock" tab, including the clock controls and the Clock Display Settings panel |
+| `join-screen.jpg` | The player join screen (6-digit PIN), English |
+| `manager-login.jpg` | The manager sign-in / sign-up screen |
+| `tournament-setup.jpg` | The tournament setup form — name, starting stack, buy-in, and a multi-level blind structure with a break |
+| `live-clock-manager.jpg` | The manager's "Live Clock" tab while running, with the full player/entries/re-buys/prize stats bar |
+| `clock-display-settings.jpg` | The collapsible "Clock Display Settings" panel, expanded |
+| `player-clock-view.jpg` | The public player clock screen (`/play/:tournamentId`) |
+| `rtl-hebrew-view.jpg` | The public player clock screen with the language toggled to Hebrew (RTL) |
 | `players-search-rebuy.gif` | Typing into the Players tab search box and recording a re-buy on the filtered result |
-| `player-clock-view.png` | The public player clock screen (`/play/:tournamentId`), ideally with the Levels/Prizes buttons visible |
-| `rtl-hebrew-view.png` | Any of the above with the language toggled to Hebrew, to show the RTL layout |
 
-Keep images reasonably sized (compress PNGs, keep GIFs short/looped) so the
-README stays fast to load.
+To refresh any of these, re-run the same flow locally and overwrite the file
+— the root README references these exact names, so keep them as-is (or
+update both places together if you rename one).
