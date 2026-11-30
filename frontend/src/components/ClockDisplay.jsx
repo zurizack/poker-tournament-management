@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { formatChips, formatClock } from "../utils/format";
 import { PrizePayoutTable } from "./PrizePayoutTable";
@@ -74,6 +75,12 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
   const { t, locale } = useLanguage();
   const { status, currentLevel, nextLevel, remainingMs, totalLevels } = clockState;
   const isPaused = status === "paused";
+  const [showPrizes, setShowPrizes] = useState(false);
+  // Safe fallback: hide anything prize-related (the stats-bar tile, the
+  // toggle button) rather than show a broken "$NaN" or an empty modal,
+  // until the server has actually computed at least one paid place.
+  const hasPrizes = Boolean(prize && prize.paidPlaces > 0 && prize.payouts?.length > 0);
+  const firstPlace = hasPrizes ? prize.payouts[0] : null;
 
   return (
     <div
@@ -131,6 +138,12 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
               {t("clock.addOns")} <span className="font-semibold text-slate-100">{totals.totalAddOns}</span>
             </div>
           )}
+          {!compact && hasPrizes && (
+            <div className="rounded-lg bg-slate-900/60 py-2 sm:bg-transparent sm:py-0">
+              {t("clock.firstPlacePrize")}{" "}
+              <span className="font-semibold text-amber-400">{formatChips(firstPlace.amount, locale)}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -150,9 +163,42 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </div>
       )}
 
-      {prize && prize.paidPlaces > 0 && (
-        <div className={`w-full ${compact ? "max-w-md" : "max-w-xl"} rounded-lg bg-slate-900/60 p-3 sm:p-4`}>
+      {/* Manager's embedded compact preview keeps the full table always
+          visible (it's one tab among several, already low-clutter); the
+          public player screen — the one players actually stare at between
+          hands — gets a single-line toggle instead, per the "less cluttered,
+          mobile-friendly" ask. */}
+      {compact && prize && prize.paidPlaces > 0 && (
+        <div className="w-full max-w-md rounded-lg bg-slate-900/60 p-3">
           <PrizePayoutTable prize={prize} compact />
+        </div>
+      )}
+
+      {!compact && hasPrizes && (
+        <button
+          type="button"
+          onClick={() => setShowPrizes(true)}
+          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
+        >
+          {t("clock.prizesButton")}
+        </button>
+      )}
+
+      {!compact && showPrizes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-5 text-start">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-100">{t("prize.heading")}</h2>
+              <button
+                type="button"
+                onClick={() => setShowPrizes(false)}
+                className="text-slate-500 hover:text-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+            <PrizePayoutTable prize={prize} />
+          </div>
         </div>
       )}
     </div>

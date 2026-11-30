@@ -242,6 +242,8 @@ export const he = {
     avgStack: "ערימה ממוצעת",
     rebuys: "ריבאי",
     addOns: "אד-ונים",
+    firstPlacePrize: "מקום ראשון",
+    prizesButton: "🏆 פרסים",
   },
   admin: {
     title: "פלור",

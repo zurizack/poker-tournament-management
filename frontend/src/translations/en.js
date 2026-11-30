@@ -243,6 +243,8 @@ export const en = {
     avgStack: "Avg Stack",
     rebuys: "Rebuys",
     addOns: "Add-ons",
+    firstPlacePrize: "1st Place",
+    prizesButton: "🏆 Prizes",
   },
   admin: {
     title: "Floor Managers",
