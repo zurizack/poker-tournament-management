@@ -22,6 +22,17 @@ export function HistoryPage() {
       .finally(() => setLoading(false));
   }, [token]);
 
+  async function handleDelete(entry) {
+    if (!window.confirm(t("history.removeConfirm", { name: entry.name || t("common.unnamedTournament") }))) return;
+    setError(null);
+    try {
+      await api.deleteHistory(token, entry.historyId);
+      setHistory((prev) => prev.filter((h) => h.historyId !== entry.historyId));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 px-6 py-10 text-slate-100">
       <div className="mx-auto max-w-4xl">
@@ -39,11 +50,14 @@ export function HistoryPage() {
         ) : (
           <ul className="flex flex-col gap-3">
             {history.map((h) => (
-              <li key={h.historyId}>
+              <li
+                key={h.historyId}
+                className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-5 py-4 hover:border-emerald-600"
+              >
                 <button
                   type="button"
                   onClick={() => navigate(`/manager/history/${h.historyId}`)}
-                  className="flex w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-5 py-4 text-start hover:border-emerald-600"
+                  className="flex flex-1 items-center justify-between gap-3 text-start"
                 >
                   <div>
                     <div className="text-lg font-semibold text-slate-100">
@@ -59,6 +73,13 @@ export function HistoryPage() {
                   <span className="text-slate-500">
                     {t("history.viewReport")} <MirroredGlyph>→</MirroredGlyph>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(h)}
+                  className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-red-400 hover:bg-slate-700"
+                >
+                  {t("common.delete")}
                 </button>
               </li>
             ))}

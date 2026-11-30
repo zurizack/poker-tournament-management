@@ -271,6 +271,7 @@ export const en = {
     playedSuffix: "{duration} played",
     finalLevel: "Final level {level}",
     viewReport: "View Report",
+    removeConfirm: "Delete the history record for {name}? This cannot be undone.",
     detail: {
       notFound: "History entry not found",
       readOnlyBadge: "Read-only report",

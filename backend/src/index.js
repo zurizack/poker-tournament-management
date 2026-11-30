@@ -23,7 +23,7 @@ import {
   deleteTemplate,
   addTemplateAdmin,
 } from "./templateStore.js";
-import { createHistory, listHistoryForUser, getHistoryById } from "./historyStore.js";
+import { createHistory, listHistoryForUser, getHistoryById, deleteHistoryById } from "./historyStore.js";
 import {
   createPlayer,
   listPlayersByOwner,
@@ -439,6 +439,14 @@ app.get("/api/history/:id", requireAuth, async (req, res) => {
     players: history.players,
     events: history.events,
   });
+});
+
+app.delete("/api/history/:id", requireAuth, async (req, res) => {
+  const history = await deleteHistoryById(req.params.id, req.username);
+  if (!history) {
+    return res.status(404).json({ error: "History entry not found" });
+  }
+  res.status(204).end();
 });
 
 function serializePlayer(p) {

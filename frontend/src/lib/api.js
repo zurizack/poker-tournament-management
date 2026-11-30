@@ -49,6 +49,7 @@ export const api = {
   listHistory: (token, { tournamentId } = {}) =>
     request(`/api/history${tournamentId ? `?tournamentId=${encodeURIComponent(tournamentId)}` : ""}`, { token }),
   getHistory: (token, historyId) => request(`/api/history/${historyId}`, { token }),
+  deleteHistory: (token, historyId) => request(`/api/history/${historyId}`, { method: "DELETE", token }),
   listPlayers: (token, { search, sort } = {}) => {
     const params = new URLSearchParams();
     if (search) params.set("search", search);

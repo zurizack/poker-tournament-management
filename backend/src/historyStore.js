@@ -101,3 +101,14 @@ export async function getHistoryById(id, username) {
     return null; // malformed ObjectId -> treat as not-found, not a 500
   }
 }
+
+// Owner-only, same as deleteTemplate/deletePlayer — a floor admin can view
+// history (see getHistoryById above) but shouldn't be able to erase the
+// owner's records.
+export async function deleteHistoryById(id, ownerUsername) {
+  try {
+    return await TournamentHistory.findOneAndDelete({ _id: id, ownerUsername });
+  } catch {
+    return null; // malformed ObjectId -> treat as not-found, not a 500
+  }
+}

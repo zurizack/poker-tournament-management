@@ -270,6 +270,7 @@ export const he = {
     playedSuffix: "{duration} שוחק",
     finalLevel: "רמה סופית {level}",
     viewReport: "צפה בדוח",
+    removeConfirm: "למחוק את רשומת ההיסטוריה של {name}? לא ניתן לבטל פעולה זו.",
     detail: {
       notFound: "רשומת היסטוריה לא נמצאה",
       readOnlyBadge: "דוח לקריאה בלבד",
