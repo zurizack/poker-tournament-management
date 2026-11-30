@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { formatChips, formatClock } from "../utils/format";
 import { PrizePayoutTable } from "./PrizePayoutTable";
+import { LevelsTable } from "./LevelsTable";
 
 function BlindPair({ currentLevel, compact }) {
   const { t, locale } = useLanguage();
@@ -76,11 +77,24 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
   const { status, currentLevel, nextLevel, remainingMs, totalLevels } = clockState;
   const isPaused = status === "paused";
   const [showPrizes, setShowPrizes] = useState(false);
+  const [showLevels, setShowLevels] = useState(false);
   // Safe fallback: hide anything prize-related (the stats-bar tile, the
   // toggle button) rather than show a broken "$NaN" or an empty modal,
   // until the server has actually computed at least one paid place.
   const hasPrizes = Boolean(prize && prize.paidPlaces > 0 && prize.payouts?.length > 0);
   const firstPlace = hasPrizes ? prize.payouts[0] : null;
+
+  useEffect(() => {
+    if (!showPrizes && !showLevels) return;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setShowPrizes(false);
+        setShowLevels(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showPrizes, showLevels]);
 
   return (
     <div
@@ -163,19 +177,35 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
         </div>
       )}
 
-      {hasPrizes && (
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() => setShowPrizes(true)}
-          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
+          onClick={() => setShowLevels(true)}
+          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-sky-400 hover:bg-slate-800 sm:text-base"
         >
-          {t("clock.prizesButton")}
+          {t("clock.levelsButton")}
         </button>
-      )}
+
+        {hasPrizes && (
+          <button
+            type="button"
+            onClick={() => setShowPrizes(true)}
+            className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
+          >
+            {t("clock.prizesButton")}
+          </button>
+        )}
+      </div>
 
       {showPrizes && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-5 text-start">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          onClick={() => setShowPrizes(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-5 text-start"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-100">{t("prize.heading")}</h2>
               <button
@@ -187,6 +217,30 @@ export function ClockDisplay({ clockState, totals, prize, allowAddOn = true, all
               </button>
             </div>
             <PrizePayoutTable prize={prize} />
+          </div>
+        </div>
+      )}
+
+      {showLevels && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          onClick={() => setShowLevels(false)}
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-800 bg-slate-900 p-5 text-start"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-slate-100">{t("setup.blindStructure")}</h2>
+              <button
+                type="button"
+                onClick={() => setShowLevels(false)}
+                className="text-slate-500 hover:text-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+            <LevelsTable levels={clockState.levels} currentLevelIndex={clockState.currentLevelIndex} />
           </div>
         </div>
       )}

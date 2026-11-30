@@ -246,6 +246,7 @@ export const en = {
     addOns: "Add-ons",
     firstPlacePrize: "1st Place",
     prizesButton: "🏆 Prizes",
+    levelsButton: "📋 Levels",
   },
   admin: {
     title: "Floor Managers",

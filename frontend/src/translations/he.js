@@ -245,6 +245,7 @@ export const he = {
     addOns: "אד-ונים",
     firstPlacePrize: "מקום ראשון",
     prizesButton: "🏆 פרסים",
+    levelsButton: "📋 רמות",
   },
   admin: {
     title: "פלור",
