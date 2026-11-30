@@ -20,6 +20,9 @@ const EVENT_LABEL_KEYS = {
   level_skipped: "levelSkipped",
   level_reversed: "levelReversed",
   structure_updated: "structureUpdated",
+  level_inserted: "levelInserted",
+  level_removed: "levelRemoved",
+  level_moved: "levelMoved",
   starting_stack_updated: "stackUpdated",
   prize_config_updated: "prizeConfigUpdated",
   entry_fees_updated: "entryFeesUpdated",
@@ -46,6 +49,15 @@ function describeEvent(event, t, locale) {
       return t("history.detail.events.structureDetail", {
         from: event.previousLevelCount,
         to: event.newLevelCount,
+      });
+    case "level_inserted":
+      return t("history.detail.events.insertedDetail", { position: event.toLevelIndex + 1 });
+    case "level_removed":
+      return t("history.detail.events.removedDetail", { position: event.fromLevelIndex + 1 });
+    case "level_moved":
+      return t("history.detail.events.movedDetail", {
+        from: event.fromLevelIndex + 1,
+        to: event.toLevelIndex + 1,
       });
     case "starting_stack_updated":
       return t("history.detail.events.stackDetail", {

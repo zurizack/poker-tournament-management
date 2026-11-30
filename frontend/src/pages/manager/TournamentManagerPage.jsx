@@ -45,6 +45,67 @@ function TabBar({ activeTab, onChange }) {
   );
 }
 
+// One-click ad-hoc break — the common case of requirement #2 ("trigger an
+// immediate/ad-hoc break when needed") without leaving the Clock tab. Just
+// a thin wrapper around the same manager:insertLevel action the full
+// Structure tab's editor uses, always targeting "right after whatever level
+// is currently playing" (currentLevelIndex + 1) with a manager-chosen length.
+function QuickBreakWidget({ state, sendManagerAction }) {
+  const { t } = useLanguage();
+  const [minutes, setMinutes] = useState(10);
+  const [inserting, setInserting] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  async function handleInsert() {
+    setInserting(true);
+    setMessage(null);
+    try {
+      await sendManagerAction("manager:insertLevel", {
+        index: state.clock.currentLevelIndex + 1,
+        level: {
+          smallBlind: 0,
+          bigBlind: 0,
+          ante: 0,
+          durationSeconds: Math.max(1, Number(minutes) || 1) * 60,
+          isBreak: true,
+        },
+      });
+      setMessage({ type: "success", text: t("live.quickBreakAdded") });
+    } catch (err) {
+      setMessage({ type: "error", text: err.message });
+    } finally {
+      setInserting(false);
+    }
+  }
+
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
+      <span className="text-sm font-semibold text-slate-200">{t("live.quickBreakHeading")}</span>
+      <input
+        type="number"
+        min="1"
+        value={minutes}
+        onChange={(e) => setMinutes(e.target.value)}
+        className="w-20 rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-slate-100"
+      />
+      <span className="text-sm text-slate-500">{t("live.quickBreakMinutes")}</span>
+      <button
+        type="button"
+        disabled={inserting}
+        onClick={handleInsert}
+        className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
+      >
+        {inserting ? t("common.saving") : t("live.quickBreakButton")}
+      </button>
+      {message && (
+        <span className={`text-sm ${message.type === "error" ? "text-red-400" : "text-emerald-400"}`}>
+          {message.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function BlindStructureTab({ state, sendManagerAction }) {
   const { t } = useLanguage();
   const [levels, setLevels] = useState(state.clock.levels);
@@ -80,7 +141,16 @@ function BlindStructureTab({ state, sendManagerAction }) {
         })}
       </p>
 
-      <LevelsEditor levels={levels} onChange={setLevels} />
+      <LevelsEditor
+        levels={levels}
+        onChange={setLevels}
+        currentLevelIndex={state.clock.currentLevelIndex}
+        liveActions={{
+          onInsertLevel: (index, level) => sendManagerAction("manager:insertLevel", { index, level }),
+          onRemoveLevel: (index) => sendManagerAction("manager:removeLevel", { index }),
+          onMoveLevel: (fromIndex, toIndex) => sendManagerAction("manager:moveLevel", { fromIndex, toIndex }),
+        }}
+      />
 
       <button
         type="button"
@@ -554,6 +624,8 @@ export function TournamentManagerPage() {
                 onPreviousLevel={() => sendManagerAction("manager:previousLevel")}
               />
             </div>
+
+            <QuickBreakWidget state={state} sendManagerAction={sendManagerAction} />
 
             <PlayerManager
               players={state.players}

@@ -678,6 +678,24 @@ io.on("connection", (socket) => {
   onManagerAction("manager:skipLevel", (t) => t.skipLevel());
   onManagerAction("manager:previousLevel", (t) => t.previousLevel());
   onManagerAction("manager:updateStructure", (t, { levels }) => t.updateStructure(levels));
+  onManagerAction("manager:insertLevel", (t, { index, level }) => {
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error("index must be a non-negative integer");
+    }
+    t.insertLevel(index, level || {});
+  });
+  onManagerAction("manager:removeLevel", (t, { index }) => {
+    if (!Number.isInteger(index) || index < 0) {
+      throw new Error("index must be a non-negative integer");
+    }
+    t.removeLevel(index);
+  });
+  onManagerAction("manager:moveLevel", (t, { fromIndex, toIndex }) => {
+    if (!Number.isInteger(fromIndex) || fromIndex < 0 || !Number.isInteger(toIndex) || toIndex < 0) {
+      throw new Error("fromIndex/toIndex must be non-negative integers");
+    }
+    t.moveLevel(fromIndex, toIndex);
+  });
   onManagerAction("manager:updatePrizeConfig", (t, { prizeConfig }) =>
     t.updatePrizeConfig(parsePrizeConfigFields(prizeConfig)),
   );

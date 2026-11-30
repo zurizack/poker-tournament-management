@@ -241,6 +241,32 @@ export class Tournament {
     this._logEvent("structure_updated", { previousLevelCount, newLevelCount: this.clock.levels.length });
   }
 
+  // Structural edits (insert/remove/move a single level) go through these
+  // dedicated actions instead of updateStructure's bulk replace whenever the
+  // tournament is live — unlike a bulk replace, each one knows exactly what
+  // changed, so it can correctly keep currentLevelIndex pointing at the same
+  // still-running level even when rows are added/removed/reordered around it
+  // (see TournamentClock.insertLevel/removeLevelAt/moveLevel for the index
+  // math). Field-only edits — blinds, ante, duration, the break toggle —
+  // still go through updateStructure, since a same-length same-order replace
+  // is already position-safe.
+  insertLevel(index, level) {
+    const previousLevelCount = this.clock.levels.length;
+    this.clock.insertLevel(index, level);
+    this._logEvent("level_inserted", { toLevelIndex: index, previousLevelCount, newLevelCount: this.clock.levels.length });
+  }
+
+  removeLevel(index) {
+    const previousLevelCount = this.clock.levels.length;
+    this.clock.removeLevelAt(index);
+    this._logEvent("level_removed", { fromLevelIndex: index, previousLevelCount, newLevelCount: this.clock.levels.length });
+  }
+
+  moveLevel(fromIndex, toIndex) {
+    this.clock.moveLevel(fromIndex, toIndex);
+    this._logEvent("level_moved", { fromLevelIndex: fromIndex, toLevelIndex: toIndex });
+  }
+
   // `updates` is already field-validated by prizePool.parsePrizeConfigFields
   // (see index.js) — this only merges it onto the live config and re-checks
   // cross-field integrity (the custom-percentages-sum-to-100 rule), since

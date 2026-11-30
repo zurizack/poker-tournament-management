@@ -22,16 +22,33 @@ function toLevelPayload(row) {
 }
 
 // Shared row-editing table for a blind structure, used by both
-// TournamentSetupPage (configuring a tournament before launch) and
-// TemplateManager (editing a saved blueprint) — same inputs, same
-// add/remove behavior. Also supports selecting a subset of rows and
-// bulk-setting their duration in one action (e.g. "set these 4 levels to
-// 12 minutes each") rather than editing each row's Minutes field one at a time.
-export function LevelsEditor({ levels, disabled, onChange }) {
+// TournamentSetupPage (configuring a tournament before launch) and the Live
+// Manager's Structure tab — same inputs, same add/remove/move behavior.
+// Also supports selecting a subset of rows and bulk-setting their duration
+// in one action (e.g. "set these 4 levels to 12 minutes each") rather than
+// editing each row's Minutes field one at a time; a single selected row also
+// becomes the insertion point for "+ Add Level"/"+ Add Break" (insert right
+// after it) instead of always appending at the end.
+//
+// `currentLevelIndex` + `liveActions` are only passed by the Live Manager's
+// Structure tab (never by TournamentSetupPage, which has no running clock
+// yet). When present:
+//   - the row at currentLevelIndex is marked and its move/remove controls
+//     are disabled, since the backend refuses to move/remove the level
+//     currently in progress (see TournamentClock.removeLevelAt/moveLevel).
+//   - insert/remove/move apply immediately through the provided async
+//     callbacks (dedicated socket actions that keep currentLevelIndex
+//     pointing at the right level across the edit — see tournament.js),
+//     instead of being batched into local state for a manual "Save".
+// Field-only edits (blinds/ante/duration/break toggle) always stay on the
+// local-state + onChange + explicit Save path, live or not, since a
+// same-length same-order replace is already position-safe.
+export function LevelsEditor({ levels, disabled, onChange, currentLevelIndex = null, liveActions = null }) {
   const { t } = useLanguage();
   const [rows, setRows] = useState(() => levels.map(toRow));
   const [selected, setSelected] = useState(() => new Set());
   const [bulkMinutes, setBulkMinutes] = useState("");
+  const [liveError, setLiveError] = useState(null);
   // Both callers (TournamentSetupPage/BlindStructureTab) wire onChange
   // straight to their own setLevels, so every edit round-trips: emit() ->
   // parent setLevels -> same array back down as the `levels` prop. Without
@@ -67,15 +84,57 @@ export function LevelsEditor({ levels, disabled, onChange }) {
     emit(rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   }
 
-  function addLevel() {
-    emit([...rows, { smallBlind: 0, bigBlind: 0, ante: 0, durationMinutes: 15, isBreak: false }]);
+  // Inserts after the single selected row, or at the end when zero/multiple
+  // rows are selected — reuses the existing selection checkboxes as the
+  // insertion-point picker instead of adding yet another control.
+  function insertionIndex() {
+    return selected.size === 1 ? [...selected][0] + 1 : rows.length;
   }
 
-  function addBreak() {
-    emit([...rows, { smallBlind: 0, bigBlind: 0, ante: 0, durationMinutes: 10, isBreak: true }]);
+  async function addLevel() {
+    const row = { smallBlind: 0, bigBlind: 0, ante: 0, durationMinutes: 15, isBreak: false };
+    const index = insertionIndex();
+    if (liveActions) {
+      setLiveError(null);
+      try {
+        await liveActions.onInsertLevel(index, toLevelPayload(row));
+      } catch (err) {
+        setLiveError(err.message);
+      }
+      return;
+    }
+    const next = [...rows];
+    next.splice(index, 0, row);
+    emit(next);
   }
 
-  function removeRow(index) {
+  async function addBreak() {
+    const row = { smallBlind: 0, bigBlind: 0, ante: 0, durationMinutes: 10, isBreak: true };
+    const index = insertionIndex();
+    if (liveActions) {
+      setLiveError(null);
+      try {
+        await liveActions.onInsertLevel(index, toLevelPayload(row));
+      } catch (err) {
+        setLiveError(err.message);
+      }
+      return;
+    }
+    const next = [...rows];
+    next.splice(index, 0, row);
+    emit(next);
+  }
+
+  async function removeRow(index) {
+    if (liveActions) {
+      setLiveError(null);
+      try {
+        await liveActions.onRemoveLevel(index);
+      } catch (err) {
+        setLiveError(err.message);
+      }
+      return;
+    }
     emit(rows.filter((_, i) => i !== index));
     // Shift selected indices down past the removed row, drop it if it was selected.
     setSelected((prev) => {
@@ -85,6 +144,32 @@ export function LevelsEditor({ levels, disabled, onChange }) {
         else if (i > index) next.add(i - 1);
       }
       return next;
+    });
+  }
+
+  async function moveRow(index, direction) {
+    const target = index + direction;
+    if (target < 0 || target >= rows.length) return;
+    if (liveActions) {
+      setLiveError(null);
+      try {
+        await liveActions.onMoveLevel(index, target);
+      } catch (err) {
+        setLiveError(err.message);
+      }
+      return;
+    }
+    const next = [...rows];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    emit(next);
+    // Selection follows the moved row so repeated clicks keep working.
+    setSelected((prev) => {
+      if (!prev.has(index)) return prev;
+      const copy = new Set(prev);
+      copy.delete(index);
+      copy.add(target);
+      return copy;
     });
   }
 
@@ -153,6 +238,14 @@ export function LevelsEditor({ levels, disabled, onChange }) {
         </div>
       )}
 
+      {!disabled && (
+        <p className="mb-2 text-xs text-slate-500">
+          {selected.size === 1 ? t("levels.insertAfterSelectedHint") : t("levels.insertAtEndHint")}
+        </p>
+      )}
+
+      {liveError && <p className="mb-2 text-sm text-red-400">{liveError}</p>}
+
       <div className="mb-4 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
           <thead>
@@ -168,10 +261,14 @@ export function LevelsEditor({ levels, disabled, onChange }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
+            {rows.map((row, index) => {
+              const isCurrent = currentLevelIndex === index;
+              return (
               <tr
                 key={index}
-                className={`border-t border-slate-800 ${selected.has(index) ? "bg-emerald-950/40" : ""}`}
+                className={`border-t border-slate-800 ${
+                  isCurrent ? "bg-sky-950/50" : selected.has(index) ? "bg-emerald-950/40" : ""
+                }`}
               >
                 {!disabled && (
                   <td className="px-2 py-2 text-center">
@@ -183,7 +280,10 @@ export function LevelsEditor({ levels, disabled, onChange }) {
                     />
                   </td>
                 )}
-                <td className="px-2 py-2 text-slate-500">{index + 1}</td>
+                <td className="px-2 py-2 text-slate-500">
+                  {index + 1}
+                  {isCurrent && <span className="ms-1 text-xs font-semibold text-sky-400">{t("levels.nowPlaying")}</span>}
+                </td>
                 <td className="px-2 py-2">
                   <input
                     type="number"
@@ -234,17 +334,41 @@ export function LevelsEditor({ levels, disabled, onChange }) {
                   />
                 </td>
                 <td className="px-2 py-2">
-                  <button
-                    type="button"
-                    disabled={disabled || rows.length <= 1}
-                    onClick={() => removeRow(index)}
-                    className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30"
-                  >
-                    ✕
-                  </button>
+                  {!disabled && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        title={t("levels.moveUp")}
+                        disabled={isCurrent || index === 0}
+                        onClick={() => moveRow(index, -1)}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-20"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        title={t("levels.moveDown")}
+                        disabled={isCurrent || index === rows.length - 1}
+                        onClick={() => moveRow(index, 1)}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-20"
+                      >
+                        ▼
+                      </button>
+                      <button
+                        type="button"
+                        title={isCurrent ? t("levels.cantRemoveCurrent") : undefined}
+                        disabled={isCurrent || rows.length <= 1}
+                        onClick={() => removeRow(index)}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-800 hover:text-red-400 disabled:opacity-30"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
