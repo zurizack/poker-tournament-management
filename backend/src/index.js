@@ -8,6 +8,7 @@ import { createUser, findUser, findUserByGoogleId, findUserByEmail } from "./use
 import {
   createTournament,
   getTournament,
+  getTournamentOrArchived,
   listOwnedTournaments,
   listPendingInvitations,
   listManagedTournaments,
@@ -646,8 +647,11 @@ function requireOwnedTournament(socket, tournamentId) {
 }
 
 io.on("connection", (socket) => {
-  socket.on("tournament:join", ({ tournamentId } = {}, ack) => {
-    const tournament = getTournament(tournamentId);
+  socket.on("tournament:join", async ({ tournamentId } = {}, ack) => {
+    // Async fallback (not the hot-path getTournament) — covers an ended
+    // tournament that was left out of boot-time rehydration, so a stale
+    // /play/:id link still resolves gracefully instead of "not found".
+    const tournament = await getTournamentOrArchived(tournamentId);
     if (!tournament) {
       ack?.({ ok: false, error: "Tournament not found" });
       return;
@@ -731,12 +735,19 @@ io.on("connection", (socket) => {
 // Only persists to Mongo when a level actually advanced, not every second.
 setInterval(() => {
   for (const tournament of allTournaments()) {
-    const { broadcast, persist } = tournament.clock.tick();
-    if (broadcast) broadcastTournament(tournament);
-    if (persist) {
-      persistTournament(tournament).catch((err) =>
-        console.error(`[persist] tick advance failed for tournament ${tournament.id}:`, err),
-      );
+    // Isolated per-tournament — a bug or corrupted state in any single
+    // tournament's clock must never take down the tick loop (and with it,
+    // every other concurrently running tournament on this server).
+    try {
+      const { broadcast, persist } = tournament.clock.tick();
+      if (broadcast) broadcastTournament(tournament);
+      if (persist) {
+        persistTournament(tournament).catch((err) =>
+          console.error(`[persist] tick advance failed for tournament ${tournament.id}:`, err),
+        );
+      }
+    } catch (err) {
+      console.error(`[tick] advance failed for tournament ${tournament.id}:`, err);
     }
   }
 }, 1000);
