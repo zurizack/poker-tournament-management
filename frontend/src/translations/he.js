@@ -191,6 +191,7 @@ export const he = {
     tableTotalPrizePool: "קופת פרסים כוללת",
     tablePaidPlaces: "מקומות בפרסים",
     tablePlaceCol: "מקום",
+    tablePlayerCol: "שחקן",
     tablePercentCol: "%",
     tableAmountCol: "פרס",
     noPayoutsYet: "אין עדיין מספיק נרשמים לחישוב פרסים.",

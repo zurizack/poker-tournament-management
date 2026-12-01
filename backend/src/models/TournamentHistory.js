@@ -19,6 +19,8 @@ const playerSnapshotSchema = new mongoose.Schema(
     buyIns: Number,
     rebuys: Number,
     addOns: Number,
+    finishPosition: { type: Number, default: null },
+    eliminatedAt: { type: Number, default: null },
   },
   { _id: false },
 );

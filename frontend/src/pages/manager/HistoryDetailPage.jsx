@@ -245,6 +245,7 @@ export function HistoryDetailPage() {
               paidPlaces: history.finalPayouts?.length ?? 0,
               payouts: history.finalPayouts ?? [],
             }}
+            players={history.players}
           />
         </div>
 

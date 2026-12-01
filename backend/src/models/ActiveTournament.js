@@ -10,6 +10,10 @@ const playerSchema = new mongoose.Schema(
     buyIns: Number,
     rebuys: Number,
     addOns: Number,
+    // Null until eliminated (or, for the last player standing, auto-assigned
+    // 1st) — see Tournament#eliminatePlayer/_assignWinnerIfLastActive.
+    finishPosition: { type: Number, default: null },
+    eliminatedAt: { type: Number, default: null },
   },
   { _id: false },
 );

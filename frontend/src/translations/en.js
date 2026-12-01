@@ -192,6 +192,7 @@ export const en = {
     tableTotalPrizePool: "Total Prize Pool",
     tablePaidPlaces: "Paid Places",
     tablePlaceCol: "Place",
+    tablePlayerCol: "Player",
     tablePercentCol: "%",
     tableAmountCol: "Prize",
     noPayoutsYet: "Not enough entries yet to calculate payouts.",

@@ -184,6 +184,8 @@ export class Tournament {
       buyIns: 1,
       rebuys: 0,
       addOns: 0,
+      finishPosition: null,
+      eliminatedAt: null,
     };
     this.players.push(player);
     return player;
@@ -203,12 +205,46 @@ export class Tournament {
     return player;
   }
 
+  // finishPosition is the count of still-active players at the moment this
+  // one busts (including themselves) — the earlier someone goes out, the
+  // more players were still active, the worse (higher) their place number.
+  // The last player standing never goes through here (they're never
+  // "eliminated"), so _assignWinnerIfLastActive is what gives them 1st.
   eliminatePlayer(playerId) {
-    this._findPlayer(playerId).status = "eliminated";
+    const player = this._findPlayer(playerId);
+    const activeBefore = this.players.filter((p) => p.status === "active").length;
+    player.status = "eliminated";
+    player.finishPosition = activeBefore;
+    player.eliminatedAt = Date.now();
+    this._assignWinnerIfLastActive();
   }
 
+  _assignWinnerIfLastActive() {
+    const active = this.players.filter((p) => p.status === "active");
+    if (active.length === 1) {
+      active[0].finishPosition = 1;
+      active[0].eliminatedAt = Date.now();
+    }
+  }
+
+  // Undoes a mistaken elimination. Also un-clinches 1st place if this
+  // reinstatement brings the field back up to 2+ active — the player who'd
+  // been auto-assigned the win (see _assignWinnerIfLastActive) no longer has
+  // one, since the tournament isn't decided anymore.
   reinstatePlayer(playerId) {
-    this._findPlayer(playerId).status = "active";
+    const player = this._findPlayer(playerId);
+    player.status = "active";
+    player.finishPosition = null;
+    player.eliminatedAt = null;
+    const active = this.players.filter((p) => p.status === "active");
+    if (active.length >= 2) {
+      for (const p of active) {
+        if (p.finishPosition != null) {
+          p.finishPosition = null;
+          p.eliminatedAt = null;
+        }
+      }
+    }
   }
 
   _adjustCount(playerId, field, delta) {
