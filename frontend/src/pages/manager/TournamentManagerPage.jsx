@@ -620,7 +620,10 @@ export function TournamentManagerPage() {
   }, [token]);
 
   async function handleEndTournament() {
-    if (!window.confirm(t("live.endConfirm"))) return;
+    const activeCount = state.players.filter((p) => p.status === "active").length;
+    const message =
+      activeCount > 0 ? t("live.endConfirmActivePlayers", { count: activeCount }) : t("live.endConfirm");
+    if (!window.confirm(message)) return;
     setEnding(true);
     try {
       await api.endTournament(token, tournamentId);
@@ -721,9 +724,13 @@ export function TournamentManagerPage() {
                 status={state.clock.status}
                 onStart={() => sendManagerAction("manager:start")}
                 onPause={() => sendManagerAction("manager:pause")}
-                onReset={() => sendManagerAction("manager:reset")}
+                onReset={() => {
+                  if (window.confirm(t("live.resetConfirm"))) sendManagerAction("manager:reset");
+                }}
                 onSkipLevel={() => sendManagerAction("manager:skipLevel")}
-                onPreviousLevel={() => sendManagerAction("manager:previousLevel")}
+                onPreviousLevel={() => {
+                  if (window.confirm(t("live.previousLevelConfirm"))) sendManagerAction("manager:previousLevel");
+                }}
               />
             </div>
 

@@ -223,6 +223,10 @@ export const en = {
     endTournament: "End Tournament",
     ending: "Ending...",
     endConfirm: "End this tournament? This can't be undone.",
+    endConfirmActivePlayers:
+      "{count} player(s) are still active. End the tournament anyway? This can't be undone.",
+    resetConfirm: "Reset the clock for the current level back to its full duration? This can't be undone.",
+    previousLevelConfirm: "Go back to the previous level? This changes the blinds live for every player.",
     shareIdHint: "Share this ID with players to join",
     connected: "Connected",
     disconnected: "Disconnected",
@@ -279,6 +283,7 @@ export const en = {
     activeHeader: "Active ({count})",
     noActive: "No floor managers yet.",
     remove: "Remove",
+    removeConfirm: "Remove {email} as a floor manager for this tournament?",
   },
   invites: {
     title: "Pending Invitations",

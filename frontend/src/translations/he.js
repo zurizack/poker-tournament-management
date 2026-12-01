@@ -222,6 +222,9 @@ export const he = {
     endTournament: "סיים טורניר",
     ending: "מסיים...",
     endConfirm: "לסיים את הטורניר? לא ניתן לבטל פעולה זו.",
+    endConfirmActivePlayers: "{count} שחקנים עדיין פעילים. לסיים את הטורניר בכל זאת? לא ניתן לבטל פעולה זו.",
+    resetConfirm: "לאפס את השעון של הרמה הנוכחית בחזרה למשך המלא? לא ניתן לבטל פעולה זו.",
+    previousLevelConfirm: "לחזור לרמה הקודמת? פעולה זו משנה את הבליינדים בשידור חי לכל השחקנים.",
     shareIdHint: "שתף את המזהה הזה עם השחקנים כדי שיצטרפו",
     connected: "מחובר",
     disconnected: "מנותק",
@@ -278,6 +281,7 @@ export const he = {
     activeHeader: "פעילים ({count})",
     noActive: "אין עדיין פלור.",
     remove: "הסר",
+    removeConfirm: "להסיר את {email} מצוות הפלור של הטורניר הזה?",
   },
   invites: {
     title: "הזמנות ממתינות",

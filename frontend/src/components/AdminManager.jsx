@@ -78,6 +78,14 @@ export function AdminManager({ token, tournamentId, onClose }) {
     }
   }
 
+  // Confirmed separately from handleRemove — this gates revoking an
+  // already-active floor manager mid-tournament; canceling a not-yet-accepted
+  // invitation (the pendingAdmins list below) is low-stakes and stays
+  // unconfirmed, same as before.
+  function handleRemoveActive(admin) {
+    if (window.confirm(t("admin.removeConfirm", { email: admin.email }))) handleRemove(admin.username);
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
       <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-5">
@@ -148,7 +156,7 @@ export function AdminManager({ token, tournamentId, onClose }) {
                       key={admin.username}
                       email={admin.email}
                       removeLabel={t("admin.remove")}
-                      onRemove={() => handleRemove(admin.username)}
+                      onRemove={() => handleRemoveActive(admin)}
                     />
                   ))}
                 </ul>
