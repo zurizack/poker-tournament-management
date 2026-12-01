@@ -4,7 +4,7 @@ import cors from "cors";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import { hashPassword, verifyPassword, signToken, verifyToken, requireAuth } from "./auth.js";
-import { createUser, findUser, findUserByGoogleId, findUserByEmail } from "./userStore.js";
+import { createUser, findUser, findUserByGoogleId, findUserByEmail, linkGoogleAccount } from "./userStore.js";
 import {
   createTournament,
   getTournament,
@@ -68,17 +68,23 @@ app.post("/api/auth/signup", async (req, res) => {
   if (!username || !password) {
     return res.status(400).json({ error: "Username and password are required" });
   }
-  if (findUser(username)) {
+  if (await findUser(username)) {
     return res.status(409).json({ error: "Username already taken" });
   }
   const passwordHash = await hashPassword(password);
-  createUser({ username, passwordHash });
+  try {
+    await createUser({ username, passwordHash });
+  } catch (err) {
+    // Only reachable via a concurrent-signup race past the check above —
+    // the unique index on User.username is the actual guarantee.
+    return res.status(409).json({ error: err.message });
+  }
   res.status(201).json({ token: signToken(username), username });
 });
 
 app.post("/api/auth/login", async (req, res) => {
   const { username, password } = req.body || {};
-  const user = findUser(username || "");
+  const user = await findUser(username || "");
   if (!user || !user.passwordHash || !(await verifyPassword(password || "", user.passwordHash))) {
     return res.status(401).json({ error: "Invalid username or password" });
   }
@@ -101,15 +107,17 @@ app.get("/auth/google/callback", async (req, res) => {
   try {
     const { googleId, email, displayName } = await getGoogleProfile(code);
 
-    let user = findUserByGoogleId(googleId);
+    let user = await findUserByGoogleId(googleId);
     if (!user) {
       // Link to an existing local account with the same email, otherwise create one.
-      user = findUser(email);
-      if (user) {
-        user.googleId = googleId;
-        user.displayName = user.displayName || displayName;
+      const existing = await findUser(email);
+      if (existing) {
+        user = await linkGoogleAccount(existing.username, {
+          googleId,
+          displayName: existing.displayName || displayName,
+        });
       } else {
-        user = createUser({ username: email, googleId, email, displayName });
+        user = await createUser({ username: email, googleId, email, displayName });
       }
     }
 
@@ -505,16 +513,21 @@ app.delete("/api/players/:id", requireAuth, async (req, res) => {
 
 // Admin management is strictly owner-only — admins can run gameplay actions
 // (enforced via isManagedBy below) but can't grant/revoke access themselves.
-app.get("/api/tournaments/:id/admins", requireAuth, (req, res) => {
+app.get("/api/tournaments/:id/admins", requireAuth, async (req, res) => {
   const tournament = getTournament(req.params.id);
   if (!tournament || tournament.ownerUsername !== req.username) {
     return res.status(404).json({ error: "Tournament not found" });
   }
-  const resolve = (username) => ({ username, email: findUser(username)?.email || username });
+  const usernames = [...tournament.admins, ...tournament.pendingAdmins];
+  const resolved = new Map(
+    await Promise.all(
+      usernames.map(async (username) => [username, { username, email: (await findUser(username))?.email || username }]),
+    ),
+  );
   res.json({
     ownerUsername: tournament.ownerUsername,
-    admins: tournament.admins.map(resolve),
-    pendingAdmins: tournament.pendingAdmins.map(resolve),
+    admins: tournament.admins.map((username) => resolved.get(username)),
+    pendingAdmins: tournament.pendingAdmins.map((username) => resolved.get(username)),
   });
 });
 
@@ -525,7 +538,7 @@ app.post("/api/tournaments/:id/admins", requireAuth, async (req, res) => {
   }
 
   const { email } = req.body || {};
-  const user = findUserByEmail(email || "");
+  const user = await findUserByEmail(email || "");
   if (!user) {
     return res.status(404).json({ error: "No registered user found with that email" });
   }
@@ -632,12 +645,24 @@ function broadcastTournament(tournament) {
   io.to(roomName(tournament.id)).emit("tournament:state", tournament.getState());
 }
 
+// Distinguishes "no/invalid/expired token at all" from "signed in, but not an
+// admin of this tournament" — the client needs to tell these apart to know
+// whether a failed action means "your session expired, log in again" or
+// just "you don't have access to this one". See io.use() above: an
+// invalid/expired token falls through to an anonymous socket rather than
+// rejecting the connection, so socket.data.username being unset covers both
+// "never sent a token" and "sent one that didn't verify".
 function requireOwnedTournament(socket, tournamentId) {
   const tournament = getTournament(tournamentId);
   if (!tournament) {
     throw new Error("Tournament not found");
   }
-  if (!socket.data.username || !tournament.isManagedBy(socket.data.username)) {
+  if (!socket.data.username) {
+    const err = new Error("Not signed in");
+    err.code = "UNAUTHENTICATED";
+    throw err;
+  }
+  if (!tournament.isManagedBy(socket.data.username)) {
     throw new Error("Unauthorized");
   }
   if (tournament.status === "ended") {
@@ -679,7 +704,7 @@ io.on("connection", (socket) => {
           console.error(`[players] ${event} directory sync failed for tournament ${tournamentId}:`, err),
         );
       } catch (error) {
-        ack?.({ ok: false, error: error.message });
+        ack?.({ ok: false, error: error.message, code: error.code });
       }
     });
   }

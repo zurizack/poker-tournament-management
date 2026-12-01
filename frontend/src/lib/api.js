@@ -1,3 +1,5 @@
+import { notifyUnauthorized } from "./authEvents";
+
 // Strip a trailing slash — a pasted-with-trailing-slash env var would
 // otherwise double up with the leading "/" on every request path below.
 const rawServerUrl = import.meta.env.VITE_SERVER_URL || import.meta.env.VITE_API_URL || "http://localhost:4000";
@@ -14,6 +16,12 @@ async function request(path, { method = "GET", token, body } = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    // A 401 only means "your session expired" when a token was actually
+    // sent — the login endpoint also 401s on wrong credentials with no
+    // token at all, which is a completely different (expected) case.
+    if (res.status === 401 && token) {
+      notifyUnauthorized();
+    }
     throw new Error(data.error || "Request failed");
   }
   return data;

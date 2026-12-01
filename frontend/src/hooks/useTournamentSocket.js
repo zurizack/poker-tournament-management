@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { SERVER_URL } from "../lib/api";
+import { notifyUnauthorized } from "../lib/authEvents";
 
 // Connects to one tournament's room. Pass a token for manager pages (enables
 // manager:* actions); omit it for the anonymous, read-only player view.
@@ -62,6 +63,11 @@ export function useTournamentSocket({ tournamentId, token }) {
         }
         socket.emit(event, { tournamentId, ...payload }, (ack) => {
           if (!ack?.ok) {
+            // The manager's token is missing/invalid/expired (distinct from
+            // "signed in but not an admin of this tournament", which stays a
+            // plain in-page error) — force a clean re-login instead of
+            // leaving every tab silently failing "Unauthorized".
+            if (ack?.code === "UNAUTHENTICATED") notifyUnauthorized();
             reject(new Error(ack?.error || "Action failed"));
             return;
           }

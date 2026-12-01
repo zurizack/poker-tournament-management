@@ -364,6 +364,7 @@ export const he = {
     needAccount: "אין לך חשבון? הירשם",
     haveAccount: "כבר יש לך חשבון? התחבר",
     googleFailed: "ההתחברות עם Google נכשלה. נסה שוב.",
+    sessionExpired: "ההתחברות שלך פגה. אנא התחבר שוב.",
     signingIn: "מתחבר...",
   },
 };

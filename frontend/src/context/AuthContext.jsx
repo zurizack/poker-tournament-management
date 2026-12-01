@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { setUnauthorizedHandler } from "../lib/authEvents";
 
 const AuthContext = createContext(null);
 
@@ -19,6 +20,20 @@ export function AuthProvider({ children }) {
       localStorage.removeItem("managerUsername");
     }
   }, [auth]);
+
+  // A missing/invalid/expired token surfaces from api.js (any REST 401) or
+  // useTournamentSocket.js (a manager action rejected as UNAUTHENTICATED) —
+  // neither can reach React context directly, so they call this instead.
+  // Clears storage synchronously (not via the effect above, which would
+  // race the navigation below) and hard-navigates so every open tab/socket
+  // gets a clean slate rather than silently failing in place.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      localStorage.removeItem("managerToken");
+      localStorage.removeItem("managerUsername");
+      window.location.assign("/manager/login?expired=1");
+    });
+  }, []);
 
   async function login(username, password) {
     const { token } = await api.login(username, password);

@@ -14,6 +14,11 @@ export function ManagerLoginPage() {
   const [error, setError] = useState(
     searchParams.get("error") === "google_auth_failed" ? t("auth.googleFailed") : null,
   );
+  // Set by AuthContext's forced-logout handler (see authEvents.js) after a
+  // missing/invalid/expired token — a full page navigation, not a client
+  // route change, so this reads straight from the URL rather than location
+  // state.
+  const sessionExpired = searchParams.get("expired") === "1";
   const [submitting, setSubmitting] = useState(false);
   const { login, signup } = useAuth();
   const navigate = useNavigate();
@@ -50,6 +55,12 @@ export function ManagerLoginPage() {
           {mode === "login" ? t("auth.loginTitle") : t("auth.signupTitle")}
         </h1>
         <p className="mb-6 text-center text-sm text-slate-400">{t("auth.subtitle")}</p>
+
+        {sessionExpired && (
+          <p className="mb-4 rounded-lg bg-amber-950/60 px-3 py-2 text-center text-sm text-amber-400">
+            {t("auth.sessionExpired")}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input

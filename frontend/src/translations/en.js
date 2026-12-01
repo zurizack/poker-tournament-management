@@ -366,6 +366,7 @@ export const en = {
     needAccount: "Need an account? Sign up",
     haveAccount: "Already have an account? Sign in",
     googleFailed: "Google sign-in failed. Please try again.",
+    sessionExpired: "Your session expired. Please sign in again.",
     signingIn: "Signing you in...",
   },
 };
