@@ -727,7 +727,9 @@ export function TournamentManagerPage() {
                 onReset={() => {
                   if (window.confirm(t("live.resetConfirm"))) sendManagerAction("manager:reset");
                 }}
-                onSkipLevel={() => sendManagerAction("manager:skipLevel")}
+                onSkipLevel={() => {
+                  if (window.confirm(t("live.skipLevelConfirm"))) sendManagerAction("manager:skipLevel");
+                }}
                 onPreviousLevel={() => {
                   if (window.confirm(t("live.previousLevelConfirm"))) sendManagerAction("manager:previousLevel");
                 }}

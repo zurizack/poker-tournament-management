@@ -189,6 +189,12 @@ export function PlayerManager({
     }
   }
 
+  function handleEliminate(player) {
+    if (window.confirm(t("player.eliminateConfirm", { name: player.name }))) {
+      onEliminatePlayer(player.id);
+    }
+  }
+
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
       <h2 className="mb-4 text-lg font-semibold text-slate-100">{t("player.heading")}</h2>
@@ -364,7 +370,7 @@ export function PlayerManager({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => onEliminatePlayer(player.id)}
+                      onClick={() => handleEliminate(player)}
                       className="rounded-lg bg-slate-800 px-3 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-700 sm:py-1.5"
                     >
                       {t("player.eliminate")}

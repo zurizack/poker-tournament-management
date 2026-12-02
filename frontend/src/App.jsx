@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { JoinPage } from "./pages/JoinPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlayerView } from "./pages/PlayerView";
 import { ManagerLoginPage } from "./pages/manager/ManagerLoginPage";
 import { GoogleCallbackPage } from "./pages/manager/GoogleCallbackPage";
@@ -62,6 +63,8 @@ function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

@@ -109,6 +109,7 @@ export const en = {
     addOn: "Add-on",
     eliminatedBadge: "Out",
     eliminate: "Eliminate",
+    eliminateConfirm: "Mark {name} as eliminated?",
     reinstate: "Reinstate",
     deleteConfirm: "Delete {name}? This removes their buy-in/rebuy history from the pot.",
     rebuyCutoffReached: "Entries & re-buys closed after level {level}",
@@ -228,6 +229,7 @@ export const en = {
       "{count} player(s) are still active. End the tournament anyway? This can't be undone.",
     resetConfirm: "Reset the clock for the current level back to its full duration? This can't be undone.",
     previousLevelConfirm: "Go back to the previous level? This changes the blinds live for every player.",
+    skipLevelConfirm: "Skip to the next level? This changes the blinds live for every player.",
     shareIdHint: "Share this ID with players to join",
     connected: "Connected",
     disconnected: "Disconnected",
@@ -295,6 +297,9 @@ export const en = {
   history: {
     loading: "Loading history...",
     noneYet: "No completed tournaments yet. Ended tournaments will show up here with a full report.",
+    searchPlaceholder: "Search by tournament name...",
+    clearSearch: "Clear search",
+    noMatches: 'No tournaments match "{query}".',
     playedSuffix: "{duration} played",
     finalLevel: "Final level {level}",
     viewReport: "View Report",
@@ -353,6 +358,11 @@ export const en = {
     ended: "This tournament has ended — thanks for playing!",
     loadingClock: "Loading tournament clock...",
     doubleCheck: "Double-check the tournament ID and try again.",
+  },
+  notFound: {
+    title: "Page Not Found",
+    message: "That page doesn't exist. Double-check the link, or head back home.",
+    backHome: "Back to Home",
   },
   auth: {
     loginTitle: "Manager Login",

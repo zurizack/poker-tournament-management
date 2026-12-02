@@ -109,6 +109,7 @@ export const he = {
     addOn: "אד-און",
     eliminatedBadge: "הודח",
     eliminate: "הדח",
+    eliminateConfirm: "לסמן את {name} כמודח?",
     reinstate: "החזר למשחק",
     deleteConfirm: "למחוק את {name}? פעולה זו מסירה את היסטוריית הכניסות/ריבאי שלו מהקופה.",
     rebuyCutoffReached: "כניסות וריבאי נסגרו לאחר רמה {level}",
@@ -226,6 +227,7 @@ export const he = {
     endConfirmActivePlayers: "{count} שחקנים עדיין פעילים. לסיים את הטורניר בכל זאת? לא ניתן לבטל פעולה זו.",
     resetConfirm: "לאפס את השעון של הרמה הנוכחית בחזרה למשך המלא? לא ניתן לבטל פעולה זו.",
     previousLevelConfirm: "לחזור לרמה הקודמת? פעולה זו משנה את הבליינדים בשידור חי לכל השחקנים.",
+    skipLevelConfirm: "לדלג לרמה הבאה? פעולה זו משנה את הבליינדים בשידור חי לכל השחקנים.",
     shareIdHint: "שתף את המזהה הזה עם השחקנים כדי שיצטרפו",
     connected: "מחובר",
     disconnected: "מנותק",
@@ -293,6 +295,9 @@ export const he = {
   history: {
     loading: "טוען היסטוריה...",
     noneYet: "אין עדיין טורנירים שהסתיימו. טורנירים שהסתיימו יופיעו כאן עם דוח מלא.",
+    searchPlaceholder: "חיפוש לפי שם הטורניר...",
+    clearSearch: "נקה חיפוש",
+    noMatches: 'אין טורנירים התואמים ל-"{query}".',
     playedSuffix: "{duration} שוחק",
     finalLevel: "רמה סופית {level}",
     viewReport: "צפה בדוח",
@@ -351,6 +356,11 @@ export const he = {
     ended: "הטורניר הזה הסתיים — תודה שהשתתפת!",
     loadingClock: "טוען שעון טורניר...",
     doubleCheck: "בדוק שוב את מזהה הטורניר ונסה שוב.",
+  },
+  notFound: {
+    title: "הדף לא נמצא",
+    message: "הדף הזה לא קיים. בדוק את הקישור, או חזור לדף הבית.",
+    backHome: "חזרה לדף הבית",
   },
   auth: {
     loginTitle: "התחברות מנהל",

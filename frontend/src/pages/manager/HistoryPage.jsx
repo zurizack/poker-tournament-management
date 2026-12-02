@@ -13,6 +13,7 @@ export function HistoryPage() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     api
@@ -21,6 +22,11 @@ export function HistoryPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [token]);
+
+  const trimmedSearch = search.trim();
+  const filteredHistory = trimmedSearch
+    ? history.filter((h) => (h.name || "").toLowerCase().includes(trimmedSearch.toLowerCase()))
+    : history;
 
   async function handleDelete(entry) {
     if (!window.confirm(t("history.removeConfirm", { name: entry.name || t("common.unnamedTournament") }))) return;
@@ -43,13 +49,44 @@ export function HistoryPage() {
 
         {error && <p className="mb-4 text-sm text-red-400">{error}</p>}
 
+        {!loading && history.length > 0 && (
+          <div className="relative mb-4">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && search) {
+                  e.stopPropagation();
+                  setSearch("");
+                }
+              }}
+              placeholder={t("history.searchPlaceholder")}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 pe-10 text-slate-100 outline-none focus:border-emerald-500 sm:py-2"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                title={t("history.clearSearch")}
+                aria-label={t("history.clearSearch")}
+                className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-500 hover:text-slate-200"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
         {loading ? (
           <p className="text-center text-slate-500">{t("history.loading")}</p>
         ) : history.length === 0 ? (
           <p className="text-sm text-slate-500">{t("history.noneYet")}</p>
+        ) : filteredHistory.length === 0 ? (
+          <p className="text-sm text-slate-500">{t("history.noMatches", { query: trimmedSearch })}</p>
         ) : (
           <ul className="flex flex-col gap-3">
-            {history.map((h) => (
+            {filteredHistory.map((h) => (
               <li
                 key={h.historyId}
                 className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-5 py-4 hover:border-emerald-600"
