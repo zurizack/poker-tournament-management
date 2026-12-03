@@ -260,6 +260,8 @@ export const en = {
     firstPlacePrize: "1st Place",
     prizesButton: "🏆 Prizes",
     levelsButton: "📋 Levels",
+    muteSound: "🔊 Mute Sound",
+    unmuteSound: "🔇 Unmute Sound",
   },
   clockSettings: {
     heading: "⚙ Clock Display Settings",

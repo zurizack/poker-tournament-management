@@ -258,6 +258,8 @@ export const he = {
     firstPlacePrize: "מקום ראשון",
     prizesButton: "🏆 פרסים",
     levelsButton: "📋 רמות",
+    muteSound: "🔊 השתק צליל",
+    unmuteSound: "🔇 בטל השתקה",
   },
   clockSettings: {
     heading: "⚙ הגדרות תצוגת שעון",

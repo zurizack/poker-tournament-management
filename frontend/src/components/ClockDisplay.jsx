@@ -3,6 +3,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { formatChips, formatClock } from "../utils/format";
 import { PrizePayoutTable } from "./PrizePayoutTable";
 import { LevelsTable } from "./LevelsTable";
+import { useLevelEndChime, useSoundMuted } from "../hooks/useLevelEndChime";
 
 function BlindPair({ currentLevel, compact }) {
   const { t, locale } = useLanguage();
@@ -111,6 +112,14 @@ export function ClockDisplay({
   const hasPrizes = Boolean(prize && prize.paidPlaces > 0 && prize.payouts?.length > 0);
   const firstPlace = hasPrizes ? prize.payouts[0] : null;
 
+  const [soundMuted, toggleSoundMuted] = useSoundMuted();
+  useLevelEndChime({
+    status,
+    remainingMs,
+    levelKey: clockState.currentLevelIndex,
+    muted: soundMuted,
+  });
+
   useEffect(() => {
     if (!showPrizes && !showLevels) return;
     function handleKeyDown(event) {
@@ -218,29 +227,35 @@ export function ClockDisplay({
         </div>
       )}
 
-      {(settings.showLevelsButton || (hasPrizes && settings.showPrizesButton)) && (
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {settings.showLevelsButton && (
-            <button
-              type="button"
-              onClick={() => setShowLevels(true)}
-              className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-sky-400 hover:bg-slate-800 sm:text-base"
-            >
-              {t("clock.levelsButton")}
-            </button>
-          )}
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {settings.showLevelsButton && (
+          <button
+            type="button"
+            onClick={() => setShowLevels(true)}
+            className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-sky-400 hover:bg-slate-800 sm:text-base"
+          >
+            {t("clock.levelsButton")}
+          </button>
+        )}
 
-          {hasPrizes && settings.showPrizesButton && (
-            <button
-              type="button"
-              onClick={() => setShowPrizes(true)}
-              className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
-            >
-              {t("clock.prizesButton")}
-            </button>
-          )}
-        </div>
-      )}
+        {hasPrizes && settings.showPrizesButton && (
+          <button
+            type="button"
+            onClick={() => setShowPrizes(true)}
+            className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 sm:text-base"
+          >
+            {t("clock.prizesButton")}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={toggleSoundMuted}
+          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800 sm:text-base"
+        >
+          {soundMuted ? t("clock.unmuteSound") : t("clock.muteSound")}
+        </button>
+      </div>
 
       {showPrizes && (
         <div
