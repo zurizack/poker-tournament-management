@@ -262,6 +262,7 @@ export const en = {
     levelsButton: "📋 Levels",
     muteSound: "🔊 Mute Sound",
     unmuteSound: "🔇 Unmute Sound",
+    testSound: "🎺 Test Sound",
   },
   clockSettings: {
     heading: "⚙ Clock Display Settings",

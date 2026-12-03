@@ -260,6 +260,7 @@ export const he = {
     levelsButton: "📋 רמות",
     muteSound: "🔊 השתק צליל",
     unmuteSound: "🔇 בטל השתקה",
+    testSound: "🎺 בדיקת צליל",
   },
   clockSettings: {
     heading: "⚙ הגדרות תצוגת שעון",

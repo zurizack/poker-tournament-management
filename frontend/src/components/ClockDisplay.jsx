@@ -3,7 +3,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { formatChips, formatClock } from "../utils/format";
 import { PrizePayoutTable } from "./PrizePayoutTable";
 import { LevelsTable } from "./LevelsTable";
-import { useLevelEndChime, useSoundMuted } from "../hooks/useLevelEndChime";
+import { playTestSound, useLevelEndChime, useSoundMuted } from "../hooks/useLevelEndChime";
 
 function BlindPair({ currentLevel, compact }) {
   const { t, locale } = useLanguage();
@@ -254,6 +254,14 @@ export function ClockDisplay({
           className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800 sm:text-base"
         >
           {soundMuted ? t("clock.unmuteSound") : t("clock.muteSound")}
+        </button>
+
+        <button
+          type="button"
+          onClick={playTestSound}
+          className="rounded-lg bg-slate-900/60 px-5 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800 sm:text-base"
+        >
+          {t("clock.testSound")}
         </button>
       </div>
 

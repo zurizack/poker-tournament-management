@@ -34,27 +34,114 @@ function unlockAudio() {
   }
 }
 
-// Synthesizes one short, clean "tin" chime — a sine tone with a fast attack
-// and quick exponential decay — so no audio file or backend asset is needed.
-function playTin() {
+// A brickwall-ish limiter sitting between every tone and the speakers —
+// lets each pulse be driven hard (loud, cuts through music/room noise)
+// without the summed dual-oscillator signal clipping/distorting. One
+// instance per AudioContext, created lazily alongside it.
+let sharedCompressor;
+function getLimiter(ctx) {
+  if (sharedCompressor !== undefined) return sharedCompressor;
+  try {
+    const compressor = ctx.createDynamicsCompressor();
+    const now = ctx.currentTime;
+    compressor.threshold.setValueAtTime(-20, now);
+    compressor.knee.setValueAtTime(10, now);
+    compressor.ratio.setValueAtTime(16, now);
+    compressor.attack.setValueAtTime(0.001, now);
+    compressor.release.setValueAtTime(0.2, now);
+    compressor.connect(ctx.destination);
+    sharedCompressor = compressor;
+  } catch {
+    sharedCompressor = null;
+  }
+  return sharedCompressor;
+}
+
+// One tone = two oscillators of the same type/frequency, detuned a few cents
+// apart and summed into one gain envelope — the slight beat between them is
+// what makes a synthesized tone read as "thick/loud" instead of a thin sine
+// beep. `freq` may itself be a [from, to] pair for a rising sweep.
+function scheduleTone(ctx, destination, { startTime, duration, freq, type, peakGain, detuneCents = 10 }) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+  gain.gain.setValueAtTime(peakGain, Math.max(startTime + 0.012, startTime + duration - 0.05));
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  gain.connect(destination);
+
+  const [fromFreq, toFreq] = Array.isArray(freq) ? freq : [freq, freq];
+  for (const sign of [-1, 1]) {
+    const oscillator = ctx.createOscillator();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(fromFreq, startTime);
+    if (toFreq !== fromFreq) {
+      oscillator.frequency.exponentialRampToValueAtTime(toFreq, startTime + duration * 0.85);
+    }
+    oscillator.detune.setValueAtTime(sign * detuneCents, startTime);
+    oscillator.connect(gain);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration + 0.05);
+  }
+}
+
+// Seconds 3 and 2: a sharp, punchy warning pulse — square wave (buzzier/
+// louder-reading than a sine) in the low-mid range so it sits above music.
+function scheduleWarningPulse(ctx, destination, startTime) {
+  scheduleTone(ctx, destination, {
+    startTime,
+    duration: 0.16,
+    freq: 330,
+    type: "square",
+    peakGain: 0.8,
+    detuneCents: 12,
+  });
+}
+
+// The final second: a longer, deeper, rising two-tone buzzer (220Hz sweeping
+// up to 440Hz) — deliberately more dramatic than the 3/2 pulses so a level
+// ending is unmistakable even over background noise.
+function scheduleFinalBuzzer(ctx, destination, startTime) {
+  scheduleTone(ctx, destination, {
+    startTime,
+    duration: 0.55,
+    freq: [220, 440],
+    type: "sawtooth",
+    peakGain: 0.85,
+    detuneCents: 10,
+  });
+}
+
+function withAudioContext(fn) {
   const ctx = getAudioContext();
   if (!ctx) return;
   try {
-    const now = ctx.currentTime;
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(1046.5, now);
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.25, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    oscillator.connect(gain);
-    gain.connect(ctx.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.2);
+    fn(ctx, getLimiter(ctx) || ctx.destination);
   } catch {
     // Never let a synthesis hiccup break the clock itself.
   }
+}
+
+function playWarningPulse() {
+  withAudioContext((ctx, destination) => scheduleWarningPulse(ctx, destination, ctx.currentTime));
+}
+
+function playFinalBuzzer() {
+  withAudioContext((ctx, destination) => scheduleFinalBuzzer(ctx, destination, ctx.currentTime));
+}
+
+// Plays the full 3-2-1 sequence back-to-back (compressed into ~1.3s) so a
+// tournament director can hear and calibrate real playback volume — on the
+// actual sound system, before players are in the room — without waiting
+// for a live level to end. The click itself also serves as the user
+// gesture needed to unlock a suspended AudioContext.
+export function playTestSound() {
+  unlockAudio();
+  withAudioContext((ctx, destination) => {
+    const now = ctx.currentTime;
+    scheduleWarningPulse(ctx, destination, now);
+    scheduleWarningPulse(ctx, destination, now + 0.35);
+    scheduleFinalBuzzer(ctx, destination, now + 0.7);
+  });
 }
 
 // Persisted mute preference for the countdown chime — one browser/device's
@@ -117,6 +204,10 @@ export function useLevelEndChime({ status, remainingMs, levelKey, muted }) {
     if (secondsLeft < 1 || secondsLeft > 3) return;
     if (lastBeepRef.current === secondsLeft) return;
     lastBeepRef.current = secondsLeft;
-    playTin();
+    if (secondsLeft === 1) {
+      playFinalBuzzer();
+    } else {
+      playWarningPulse();
+    }
   }, [muted, status, remainingMs]);
 }
