@@ -3,11 +3,13 @@ import { ClockDisplay } from "../components/ClockDisplay";
 import { LanguageToggle } from "../components/LanguageToggle";
 import { useLanguage } from "../context/LanguageContext";
 import { useTournamentSocket } from "../hooks/useTournamentSocket";
+import { useWakeLock } from "../hooks/useWakeLock";
 
 export function PlayerView() {
   const { tournamentId } = useParams();
   const { t } = useLanguage();
   const { state, connected, error, connectionIssue } = useTournamentSocket({ tournamentId });
+  const { supported: wakeLockSupported } = useWakeLock(Boolean(state) && state.status !== "ended");
 
   if (error) {
     return (
@@ -38,6 +40,12 @@ export function PlayerView() {
         <span>{connected ? t("clockView.tournamentLabel", { id: tournamentId }) : t("clockView.connecting")}</span>
         <LanguageToggle className="rounded px-2 py-0.5 text-[10px] font-semibold normal-case text-inherit hover:bg-black/20" />
       </div>
+
+      {!wakeLockSupported && state && state.status !== "ended" && (
+        <div className="bg-amber-950 px-4 py-1 text-center text-xs text-amber-300">
+          {t("clockView.wakeLockUnsupported")}
+        </div>
+      )}
 
       {state ? (
         state.status === "ended" ? (

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTournamentSocket } from "../../hooks/useTournamentSocket";
+import { useWakeLock } from "../../hooks/useWakeLock";
 import { ClockDisplay } from "../../components/ClockDisplay";
 import { ControlPanel } from "../../components/ControlPanel";
 import { PlayerManager } from "../../components/PlayerManager";
@@ -600,6 +601,9 @@ export function TournamentManagerPage() {
     tournamentId,
     token,
   });
+  const { supported: wakeLockSupported } = useWakeLock(
+    activeTab === "clock" && state?.status !== "ended",
+  );
 
   useEffect(() => {
     if (state?.status !== "ended") return;
@@ -709,6 +713,12 @@ export function TournamentManagerPage() {
       <div className="mx-auto max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
         {activeTab === "clock" && (
           <>
+            {!wakeLockSupported && (
+              <p className="mb-4 rounded-lg bg-amber-950 px-4 py-2 text-xs text-amber-300">
+                {t("clockView.wakeLockUnsupported")}
+              </p>
+            )}
+
             <div className="mb-6 overflow-hidden rounded-xl border border-slate-800">
               <ClockDisplay
                 clockState={state.clock}

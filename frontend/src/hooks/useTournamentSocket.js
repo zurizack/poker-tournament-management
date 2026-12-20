@@ -26,9 +26,27 @@ export function useTournamentSocket({ tournamentId, token }) {
     const socket = io(SERVER_URL, { auth: token ? { token } : undefined });
     socketRef.current = socket;
 
+    // Re-joins the tournament's room and pulls a fresh snapshot. Must run on
+    // every "connect" — not just the first one — because socket.io assigns a
+    // new socket id on each automatic reconnect (e.g. after the laptop/tab
+    // was asleep or the network blipped), and room membership from the old
+    // id doesn't carry over. Without re-joining here, the socket silently
+    // stops receiving "tournament:state" broadcasts after reconnecting, and
+    // the clock/entries on screen go stale until a manual page refresh.
+    function joinRoom() {
+      socket.emit("tournament:join", { tournamentId }, (ack) => {
+        if (!ack?.ok) {
+          setError(ack?.error || "Unable to join tournament");
+          return;
+        }
+        setState(ack.state);
+      });
+    }
+
     socket.on("connect", () => {
       setConnected(true);
       setConnectionIssue(null);
+      joinRoom();
     });
     socket.on("disconnect", () => setConnected(false));
     // Without this, a socket that never connects leaves the UI stuck on
@@ -39,15 +57,22 @@ export function useTournamentSocket({ tournamentId, token }) {
     });
     socket.on("tournament:state", setState);
 
-    socket.emit("tournament:join", { tournamentId }, (ack) => {
-      if (!ack?.ok) {
-        setError(ack?.error || "Unable to join tournament");
-        return;
-      }
-      setState(ack.state);
-    });
+    // Belt-and-suspenders resync: some sleep/wake cycles leave socket.io
+    // reporting itself as still "connected" (the disconnect event is slow to
+    // fire, or never does) even though the room's broadcasts stopped
+    // reaching this tab while it was hidden/suspended. Re-joining whenever
+    // the tab regains visibility/focus guarantees a fresh snapshot either
+    // way, independent of socket.io's own reconnect bookkeeping.
+    function handleResync() {
+      if (document.visibilityState === "hidden") return;
+      if (socket.connected) joinRoom();
+    }
+    document.addEventListener("visibilitychange", handleResync);
+    window.addEventListener("focus", handleResync);
 
     return () => {
+      document.removeEventListener("visibilitychange", handleResync);
+      window.removeEventListener("focus", handleResync);
       socket.disconnect();
       socketRef.current = null;
     };

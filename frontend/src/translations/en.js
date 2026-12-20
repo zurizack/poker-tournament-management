@@ -361,6 +361,8 @@ export const en = {
     ended: "This tournament has ended — thanks for playing!",
     loadingClock: "Loading tournament clock...",
     doubleCheck: "Double-check the tournament ID and try again.",
+    wakeLockUnsupported:
+      "This browser/device can't keep the screen awake automatically — please disable sleep/screensaver on this device while the tournament is running.",
   },
   notFound: {
     title: "Page Not Found",

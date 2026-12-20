@@ -4,6 +4,7 @@ import { formatChips, formatClock } from "../utils/format";
 import { PrizePayoutTable } from "./PrizePayoutTable";
 import { LevelsTable } from "./LevelsTable";
 import { playTestSound, useLevelEndChime, useSoundMuted } from "../hooks/useLevelEndChime";
+import { useAnchoredRemainingMs } from "../hooks/useAnchoredRemainingMs";
 
 function BlindPair({ currentLevel, compact }) {
   const { t, locale } = useLanguage();
@@ -103,6 +104,7 @@ export function ClockDisplay({
   const { t, locale } = useLanguage();
   const { status, currentLevel, nextLevel, remainingMs, totalLevels } = clockState;
   const isPaused = status === "paused";
+  const displayRemainingMs = useAnchoredRemainingMs(status, remainingMs);
   const [showPrizes, setShowPrizes] = useState(false);
   const [showLevels, setShowLevels] = useState(false);
   const settings = { ...DEFAULT_CLOCK_DISPLAY_SETTINGS, ...clockDisplaySettings };
@@ -155,7 +157,7 @@ export function ClockDisplay({
           compact ? "text-6xl" : "text-[clamp(4rem,24vw,10rem)]"
         } ${isPaused ? "text-slate-500" : "text-emerald-400"}`}
       >
-        {formatClock(remainingMs)}
+        {formatClock(displayRemainingMs)}
       </div>
 
       {isPaused && (
