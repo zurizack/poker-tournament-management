@@ -115,12 +115,13 @@ export function ClockDisplay({
   const firstPlace = hasPrizes ? prize.payouts[0] : null;
 
   const [soundMuted, toggleSoundMuted] = useSoundMuted();
-  useLevelEndChime({
+  const { audioUnlocked } = useLevelEndChime({
     status,
     remainingMs,
     levelKey: clockState.currentLevelIndex,
     muted: soundMuted,
   });
+  const showEnableSoundPrompt = !soundMuted && !audioUnlocked;
 
   useEffect(() => {
     if (!showPrizes && !showLevels) return;
@@ -159,6 +160,16 @@ export function ClockDisplay({
       >
         {formatClock(displayRemainingMs)}
       </div>
+
+      {showEnableSoundPrompt && (
+        <button
+          type="button"
+          onClick={playTestSound}
+          className="rounded-full bg-amber-950 px-4 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-900 sm:text-sm"
+        >
+          {t("clock.enableSoundPrompt")}
+        </button>
+      )}
 
       {isPaused && (
         <div className="text-base font-semibold uppercase tracking-widest text-slate-500 sm:text-xl">

@@ -261,6 +261,7 @@ export const he = {
     muteSound: "🔊 השתק צליל",
     unmuteSound: "🔇 בטל השתקה",
     testSound: "🎺 בדיקת צליל",
+    enableSoundPrompt: "🔈 הקש כדי להפעיל את צליל סיום הרמה במסך הזה",
   },
   clockSettings: {
     heading: "⚙ הגדרות תצוגת שעון",

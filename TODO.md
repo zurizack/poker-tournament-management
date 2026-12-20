@@ -13,10 +13,11 @@ Priorities: **P0** = critical/blocking, **P1** = important, **P2** = nice-to-hav
      - Added `frontend/src/hooks/useWakeLock.js` (Screen Wake Lock API, re-acquires on `visibilitychange` since the browser auto-releases it when a tab is hidden) and wired it into `PlayerView.jsx` (projector) and `TournamentManagerPage.jsx` (manager's Clock tab). Unsupported browsers show a fallback hint (new `clockView.wakeLockUnsupported` key in `en.js`/`he.js`) to disable device sleep/screensaver manually.
    - **Operational note (still applies as defense-in-depth):** keep Windows power/sleep settings in mind for projector setups — Wake Lock keeps the *display* on but isn't a substitute for sane OS power settings on every browser/OS combo.
 
-2. **[P0 · Bugs & Stability] Level-up chime / buzzer doesn't play on Player/Projector view**
-   Sound plays correctly on the manager's phone, but does NOT play on a friend's screen / projector connected via tournament PIN (`/play/:tournamentId`).
-   - Investigate audio playback, browser autoplay/unlock policies, and any divergence between Manager Live Clock and PlayerView.
-   - Related: commit `23298f1` (dual-oscillator buzzer).
+2. [x] **[P0 · Bugs & Stability] Level-up chime / buzzer doesn't play on Player/Projector view** — **Completed**
+   Sound played correctly on the manager's phone, but did NOT play on a friend's screen / projector connected via tournament PIN (`/play/:tournamentId`).
+   - **Root cause:** not a detection or role-based bug — `ClockDisplay.jsx` and `useLevelEndChime.js` run identically for the manager and player/projector views, and the backend sends the same `tournament.getState()` to every socket in the room (confirmed no role-based filtering in `backend/src/index.js`). The real cause is the Web Audio autoplay policy: every `AudioContext` starts `"suspended"` and browsers only allow resuming it from inside a user-gesture handler (click/tap/key). A manager's phone always gets a gesture almost immediately (tapping Start/Pause/Skip is itself a gesture, unlocking audio for that tab), but a read-only projector/PlayerView tab that nobody ever touches has no such gesture — its `AudioContext` can stay `"suspended"` for the entire tournament, so every scheduled tone silently produces no sound.
+   - **Fix:** `useLevelEndChime.js` now tracks and returns `audioUnlocked` (via the `AudioContext`'s `statechange` event). `ClockDisplay.jsx` shows a small, auto-dismissing "🔈 Tap to enable the level-end sound on this screen" prompt (new `clock.enableSoundPrompt` key in `en.js`/`he.js`) whenever sound isn't muted and the context is still locked; tapping it calls the existing `playTestSound()`, which unlocks the context and plays an audible confirmation tone, and the prompt disappears automatically once unlocked. No change was needed to level-transition/chime-timing logic — it was already correct and already worked once audio was unlocked.
+   - **Verification:** ran the app live (real backend + frontend, a fresh test tournament). A freshly opened `/play/:id` tab (zero prior interaction, simulating an untouched projector) showed the enable-sound prompt; tapping it made the prompt disappear and confirmed (via `AudioContext.state`) that the context moved to `"running"`. The manager's Clock tab showed the same prompt on first load and it disappeared the instant "Start" was clicked — reproducing the exact asymmetry from the bug report and confirming the fix addresses it on both sides. `oxlint` and `npm run build` clean on touched files.
 
 3. **[P0 · Bugs & Stability] Prize pool & payout calculation audit**
    Verify that Total Prize Pool and payout calculations include ALL entries (initial buy-ins, re-buys, and add-ons), not just initial entries, and that totals stay accurate after live edits mid-tournament.
@@ -64,4 +65,4 @@ Priorities: **P0** = critical/blocking, **P1** = important, **P2** = nice-to-hav
 
 ---
 
-_Last updated: 2026-12-20 (P0 #1 completed)_
+_Last updated: 2026-12-20 (P0 #1, P0 #2 completed)_

@@ -263,6 +263,7 @@ export const en = {
     muteSound: "🔊 Mute Sound",
     unmuteSound: "🔇 Unmute Sound",
     testSound: "🎺 Test Sound",
+    enableSoundPrompt: "🔈 Tap to enable the level-end sound on this screen",
   },
   clockSettings: {
     heading: "⚙ Clock Display Settings",

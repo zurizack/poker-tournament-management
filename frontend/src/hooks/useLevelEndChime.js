@@ -179,8 +179,33 @@ export function useSoundMuted() {
 // a pause/resume that lands back on a second already beeped). `levelKey`
 // should change whenever the current level changes, so a new level always
 // gets its own fresh 3-2-1 countdown.
+//
+// Returns `audioUnlocked`: browsers start every AudioContext "suspended" and
+// only allow resuming it from inside a user-gesture handler (click/tap/key).
+// On a manager's phone that's never an issue — starting/pausing the clock is
+// itself a gesture, so audio unlocks the moment they touch the controls. A
+// read-only projector/PlayerView tab that nobody ever taps has no such
+// gesture, so its AudioContext can stay suspended for the entire tournament
+// and every scheduled tone silently produces no sound. Callers use this flag
+// to surface a one-time "tap to enable sound" prompt instead of failing
+// silently.
 export function useLevelEndChime({ status, remainingMs, levelKey, muted }) {
   const lastBeepRef = useRef(null);
+  const [audioUnlocked, setAudioUnlocked] = useState(() => {
+    const ctx = getAudioContext();
+    return ctx ? ctx.state === "running" : true;
+  });
+
+  useEffect(() => {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    function handleStateChange() {
+      setAudioUnlocked(ctx.state === "running");
+    }
+    ctx.addEventListener("statechange", handleStateChange);
+    handleStateChange();
+    return () => ctx.removeEventListener("statechange", handleStateChange);
+  }, []);
 
   useEffect(() => {
     function handleGesture() {
@@ -210,4 +235,6 @@ export function useLevelEndChime({ status, remainingMs, levelKey, muted }) {
       playWarningPulse();
     }
   }, [muted, status, remainingMs]);
+
+  return { audioUnlocked };
 }
